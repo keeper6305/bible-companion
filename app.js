@@ -4296,6 +4296,10 @@
   }
 
   /* ---------- v12.1 동작 처리 ---------- */
+  function v12BibleLinksHtml() {
+    return '<div class="v12linkrow"><button class="rbtn" data-go="#/harmony">📊 공관복음 대조</button>' +
+      '<button class="rbtn" data-go="#/memory">🎯 암송 게임</button></div>';
+  }
   function v12WordLinksHtml() {
     return '<div class="v12linkrow"><button class="rbtn" data-go="#/strong">📚 스트롱 사전 · 히브리어·헬라어 14,298 항목</button></div>';
   }
