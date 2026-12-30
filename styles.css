@@ -784,3 +784,98 @@ html[data-theme="dark"] .pwcell.miss{color:#e0b27c; background:#2e241a; border-c
   .pfht{font-size:10.5px;}
   .crl{display:none;}
 }
+
+/* ================= v12.0 스터디 성경 — A단계 (읽기 템플릿·TTS·병렬·칠하기) ================= */
+.vt{letter-spacing:var(--rd-ls,-.01em);}
+.v12note{font-size:11px; color:var(--muted); line-height:1.6; margin:8px 0 0;}
+.v12tools{display:flex; flex-wrap:wrap; gap:6px; padding:2px 0 8px;}
+.v12tools .rbtn{font-size:11.5px; padding:6px 10px;}
+.paintrow{display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:6px 9px; margin-bottom:8px;
+  border-radius:11px; background:var(--soft); border:1px dashed var(--line);}
+.paintlbl{font-size:10.5px; font-weight:700; color:var(--accent); margin-right:2px;}
+.paintrow .hlsw{width:24px; height:24px;}
+/* TTS 낭독 막대 */
+.ttsbar{border:1px solid var(--line); background:var(--surface); border-radius:13px; padding:9px 10px; margin-bottom:9px; box-shadow:var(--shadow);}
+.ttsbar.unsupported{font-size:11px; color:var(--muted); background:var(--surface2); box-shadow:none;}
+.ttsrow1{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+.ttslbl{font-size:11px; font-weight:800; color:var(--accent);}
+.ttsnow{font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ttsrow2{display:flex; flex-wrap:wrap; gap:6px;}
+.ttsrow2 .rbtn{font-size:11.5px; padding:6px 9px;}
+.ttsrow2 .ttsplay{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:800;}
+.ttsrow3{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;}
+.ttsrate{font-size:10px; color:var(--faint); letter-spacing:.04em;}
+.ttsrow3 .rbtn.small{font-size:10.5px; padding:4px 8px;}
+.ttshint{font-size:9.5px; color:var(--faint); flex:1 1 100%; line-height:1.45;}
+.vblock.tts-on{background:var(--soft); border-radius:10px; box-shadow:0 0 0 5px var(--soft);}
+.vblock.tts-on .vrow{background:transparent;}
+/* 병렬 본문 (개역한글 + KJV + 내 역본) */
+.kjvline,.ownline{font-size:12px; line-height:1.6; color:var(--muted); letter-spacing:0; padding:3px 4px 3px 29px;
+  font-family:Georgia,"Times New Roman",serif;}
+.ownline{color:var(--accent); font-family:inherit;}
+.kjvtag{display:inline-block; font-size:8.5px; font-weight:800; letter-spacing:.04em; color:var(--faint);
+  border:1px solid var(--line); border-radius:5px; padding:0 4px; margin-right:5px; vertical-align:1px; font-family:system-ui,sans-serif;}
+.parnote{font-size:10.5px; color:var(--accent); background:var(--soft); border-radius:9px; padding:7px 9px; margin:0 0 8px; line-height:1.5;}
+.reader.par-vert .vblock{padding:8px 0;}
+/* 가로: 한 절 안에서 좌우 두 단 */
+.reader.par-horiz .vblock{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); column-gap:8px; align-items:start;}
+.reader.par-horiz .vrow{grid-column:1;}
+.reader.par-horiz .kjvline{grid-column:2; grid-row:1; padding:3px 0 3px 6px; border-left:1px solid var(--line); font-size:11.5px;}
+.reader.par-horiz .ownline{grid-column:2; padding:3px 0 3px 6px; border-left:1px solid var(--line); font-size:11.5px;}
+.reader.par-horiz .vhd,.reader.par-horiz .vacts{grid-column:1 / -1;}
+/* 바둑판: 절마다 좌우 단을 엇갈려 배치 */
+.reader.par-grid .vblock{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); column-gap:6px; align-items:start;}
+.reader.par-grid .vblock:nth-child(even) .vrow{grid-column:2; grid-row:1;}
+.reader.par-grid .vblock:nth-child(even) .kjvline{grid-column:1; grid-row:1; padding:3px 6px 3px 0; border-right:1px solid var(--line); font-size:11.5px;}
+.reader.par-grid .vblock:nth-child(odd) .row,.reader.par-grid .vblock:nth-child(odd) .vrow{grid-column:1;}
+.reader.par-grid .vblock:nth-child(odd) .kjvline{grid-column:2; padding:3px 0 3px 6px; border-left:1px solid var(--line); font-size:11.5px;}
+.reader.par-grid .vblock .ownline{grid-column:1 / -1;}
+.reader.par-grid .vhd,.reader.par-grid .vacts{grid-column:1 / -1;}
+@media (max-width:370px){
+  .kjvline,.ownline{padding-left:22px; font-size:11.5px;}
+  .reader.par-horiz .kjvline,.reader.par-grid .kjvline{font-size:10.8px;}
+}
+/* 조용한 읽기 — 본문 중심 템플릿 */
+body.quietread #view .rtools,
+body.quietread #view .v12tools,
+body.quietread #view .ttsbar,
+body.quietread #view .paintrow,
+body.quietread #view .tipbox,
+body.quietread #view .guide.compact,
+body.quietread #view #chapintro,
+body.quietread #view .chapnav,
+body.quietread #view .readfoot,
+body.quietread #view .chapend,
+body.quietread #view .pager,
+body.quietread #view .rdbar,
+body.quietread #view .detail-head,
+body.quietread #view .vhd,
+body.quietread #view .vacts{display:none !important;}
+body.quietread #view .reader{border:none; box-shadow:none; background:transparent; padding:6px 2px 40px;}
+body.quietread #view .vrow{cursor:pointer;}
+body.quietread #view .vn{min-width:16px; font-size:9.5px; color:var(--faint);}
+body.quietread #view .vblock{border-bottom:none; padding:5px 0;}
+.qtitle{display:flex; flex-direction:column; gap:2px; padding:2px 2px 14px;}
+.qtitle b{font-size:19px; letter-spacing:-.02em;}
+.qtitle span{font-size:10.5px; color:var(--faint); letter-spacing:.03em;}
+.qbar{position:sticky; top:calc(env(safe-area-inset-top) + 52px); z-index:20; display:flex; gap:6px; flex-wrap:wrap;
+  padding:7px 8px; margin:0 0 8px; border-radius:12px; background:color-mix(in srgb, var(--surface) 94%, transparent);
+  border:1px solid var(--line); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);}
+/* 병렬 설정 시트 */
+.paropts{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
+.paropt{display:flex; flex-direction:column; gap:2px; text-align:left; padding:10px 11px; border-radius:12px;
+  border:1px solid var(--line); background:var(--surface2);}
+.paropt b{font-size:12.5px;}
+.paropt span{font-size:10.5px; color:var(--muted); line-height:1.4;}
+.paropt.on{border-color:var(--accent); background:var(--soft);}
+.parown{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:11px; border:1px solid var(--line); background:var(--surface2); margin-top:6px;}
+.parown b{font-size:12px; flex:none;}
+.parown span{font-size:10.5px; color:var(--muted); flex:1; min-width:0;}
+.parown.empty{font-size:11px; color:var(--faint);}
+.parsheet code{font-size:10px; background:var(--surface2); border-radius:4px; padding:1px 4px; word-break:break-all;}
+
+body.quietread #view .vrow .vmore{display:none;}
+
+.reader.par-horiz .vrow .vmore,.reader.par-grid .vrow .vmore{display:none;}
+.reader.par-horiz .vt,.reader.par-grid .vt{font-size:13px; line-height:1.72;}
+.reader.par-horiz .vn,.reader.par-grid .vn{min-width:14px;}

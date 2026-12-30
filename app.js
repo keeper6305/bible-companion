@@ -275,16 +275,17 @@
     return {
       fs: (typeof S.pref.fs === 'number' && PREF_FS[S.pref.fs] != null) ? S.pref.fs : 1,
       lh: (typeof S.pref.lh === 'number' && PREF_LH[S.pref.lh] != null) ? S.pref.lh : 1,
-      ff: S.pref.ff === 'sans' ? 'sans' : 'serif'
+      ls: (typeof S.pref.ls === 'number' && PREF_LS[S.pref.ls] != null) ? S.pref.ls : 0,
+      ff: (S.pref.ff === 'sans' || S.pref.ff === 'round') ? S.pref.ff : 'serif'
     };
   }
   function applyPref() {
     var p = pref(), el = document.documentElement;
     el.style.setProperty('--rd-fs', PREF_FS[p.fs] + 'px');
     el.style.setProperty('--rd-lh', String(PREF_LH[p.lh]));
-    el.style.setProperty('--rd-ff', p.ff === 'sans'
-      ? 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
-      : '"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",Georgia,serif');
+    el.style.setProperty('--rd-ls', PREF_LS[p.ls]);
+    el.style.setProperty('--rd-ff', PREF_FF[p.ff] || PREF_FF.serif);
+    if (document.body) document.body.classList.toggle('quietread', !!V.quiet);
   }
 
   /* ---------- 하루 목표 장수 (v6.0) ---------- */
@@ -1129,21 +1130,27 @@
 
   function openPrefSheet() {
     var p = pref();
-    function seg(k, labels, cur) {
+    function seg(k, labels, cur, act) {
       return '<div class="seg">' + labels.map(function (l, i) {
-        return '<button class="' + (cur === i ? 'on' : '') + '" data-act="setpref" data-k="' + k + '" data-v="' + i + '" aria-pressed="' + (cur === i ? 'true' : 'false') + '">' + l + '</button>';
+        return '<button class="' + (cur === i ? 'on' : '') + '" data-act="' + (act || 'setpref') + '" data-k="' + k + '" data-v="' + i + '" aria-pressed="' + (cur === i ? 'true' : 'false') + '">' + l + '</button>';
       }).join('') + '</div>';
     }
+    var ffi = p.ff === 'sans' ? 1 : (p.ff === 'round' ? 2 : 0);
     var body = '<div class="rset">' +
       '<p class="rlead">성경 읽기 화면에 바로 적용됩니다. 설정은 이 기기에 저장됩니다.</p>' +
-      '<div class="rrow"><span class="rl">글자 크기</span>' + seg('fs', ['작게', '보통', '크게', '아주 크게'], p.fs) + '</div>' +
-      '<div class="rrow"><span class="rl">줄간격</span>' + seg('lh', ['좁게', '보통', '넓게'], p.lh) + '</div>' +
-      '<div class="rrow"><span class="rl">서체</span>' + seg('ff', ['명조', '고딕'], p.ff === 'sans' ? 1 : 0) + '</div>' +
+      '<div class="rrow"><span class="rl">글꼴</span>' + seg('ff', ['명조', '고딕', '둥근고딕'], ffi) + '</div>' +
+      '<div class="rrow"><span class="rl">글자 크기</span>' + seg('fs', ['작게', '보통', '크게', '더 크게', '아주 크게', '최대'], p.fs) + '</div>' +
+      '<div class="rrow"><span class="rl">자간</span>' + seg('ls', ['좁게', '보통', '넓게', '아주 넓게'], p.ls) + '</div>' +
+      '<div class="rrow"><span class="rl">줄간격</span>' + seg('lh', ['좁게', '보통', '넓게', '아주 넓게'], p.lh) + '</div>' +
+      '<div class="rrow"><span class="rl">읽기 모드</span><div class="seg">' +
+        '<button class="' + (!V.quiet ? 'on' : '') + '" data-act="v12quiet" data-v="0" aria-pressed="' + (!V.quiet ? 'true' : 'false') + '">기본</button>' +
+        '<button class="' + (V.quiet ? 'on' : '') + '" data-act="v12quiet" data-v="1" aria-pressed="' + (V.quiet ? 'true' : 'false') + '">조용한 읽기</button></div></div>' +
+      '<p class="v12note">조용한 읽기는 본문만 남기고 도구·배경·안내를 감추는 <b>본문 중심 템플릿</b>입니다. 읽기 화면 위의 ‘조용히’ 버튼이나 여기서 언제든 켜고 끕니다.</p>' +
       '<div class="rprev"><div class="rlabel">미리보기</div>' +
       '<p class="vt">태초에 하나님이 천지를 창조하시니라</p>' +
       '<p class="vtdim">창세기 1:1 · 개역한글판</p></div>' +
       '<div class="sacts"><button class="btn" data-act="sheetclose">닫기</button></div></div>';
-    openSheetRaw(sheetShell('읽기 설정', '본문 가독성', body));
+    openSheetRaw(sheetShell('읽기 설정', '본문 가독성 · 조용한 읽기', body));
   }
 
   /* 구절 참조 해석 — ‘롬 8:28’, ‘시 23:1’, ‘창세기 1장 1절’, ‘시편 23편’ */
@@ -1822,11 +1829,16 @@
 
   function chapterTools(b, ch) {
     var on = isRead(b.id, ch);
-    /* 읽음 표시·다음 장은 하단 고정 바가 맡는다(v6.0). 위줄은 설정과 진보만. */
+    var parTxt = { off: '병렬', vert: '세로병렬', horiz: '가로병렬', grid: '바둑판' }[V.par || 'off'];
     return '<div class="rtools">' +
       '<span class="rmeta">' + (on ? '✓ 읽은 장' : '○ 아직 읽음 표시 전') + ' · ' + esc(readMetaText()) + '</span>' +
       '<button class="rbtn aa" data-act="rdpref" aria-label="읽기 설정">Aa</button>' +
-      '</div>';
+      '</div>' +
+      '<div class="v12tools">' +
+      '<button class="rbtn' + (V.quiet ? ' on' : '') + '" data-act="v12quiet" data-v="' + (V.quiet ? '0' : '1') + '">📖 ' + (V.quiet ? '조용히 끄기' : '조용히') + '</button>' +
+      '<button class="rbtn' + (V.par && V.par !== 'off' ? ' on' : '') + '" data-act="v12par">🌍 ' + parTxt + '</button>' +
+      '<button class="rbtn' + (V.paint ? ' on' : '') + '" data-act="v12paint">🖍 칠하기</button>' +
+      '</div>' + paintColorRow() + ttsBarHtml(b, ch);
   }
 
   /* 하단 고정 읽기 바 (v6.0) — 긴 장을 스크롤하는 중에도 읽음 표시·다음 장이 손 닿는 곳에 */
@@ -1999,6 +2011,7 @@
           var subEl = document.querySelector('.detail-head .dh-sub');
           if (subEl) subEl.textContent = b.abbr + ' ' + ch + ' · ' + d.ch[ch - 1].length + '절' + (kvN ? ' · 핵심 구절 ' + kvN + '곳' : '');
           applyFocus(fv);
+          v12ChapterRendered(b, ch, fv);
         }, function () {
           var box = document.getElementById('chapbody');
           if (box) box.innerHTML = '<div class="empty">본문을 불러오지 못했습니다.<br>' +
@@ -2011,6 +2024,7 @@
         loadIntro(b).then(function () { if (location.hash === atH2) fillChapterIntro(b, ch); }, function () { });
       });
       if (fv) AFTER.push(function () { applyFocus(fv); });
+      AFTER.push(function () { v12ChapterRendered(b, ch, fv); });
     }
     return html;
   }
@@ -2535,6 +2549,7 @@
 
     view.innerHTML = html;
     document.body.classList.toggle('has-rdbar', !!view.querySelector('.rdbar'));
+    document.body.classList.toggle('quietread', !!(V.quiet && p[0] === 'bible' && p[1] && byBook[p[1]] && p[2]));
     syncBarHeight();
     var hooks = AFTER;
     AFTER = [];
@@ -2720,6 +2735,7 @@
         return;
       }
       var vb = vrow.closest('.vblock');
+      if (vb && V.paint) { v12paintVerse(vrow); return; }
       if (vb) {
         var r2 = parseRoute();
         var bk2 = byBook[r2.parts[1]];
@@ -2847,8 +2863,8 @@
     if (a === 'rdpref') { openPrefSheet(); return; }
     if (a === 'setpref') {
       var pk = act.getAttribute('data-k'), pv = parseInt(act.getAttribute('data-v'), 10) || 0;
-      if (pk === 'ff') S.pref.ff = pv === 1 ? 'sans' : 'serif';
-      else if (pk === 'fs' || pk === 'lh') S.pref[pk] = pv;
+      if (pk === 'ff') S.pref.ff = pv === 1 ? 'sans' : (pv === 2 ? 'round' : 'serif');
+      else if (pk === 'fs' || pk === 'lh' || pk === 'ls') S.pref[pk] = pv;
       saveState();
       applyPref();
       openPrefSheet();
@@ -3215,6 +3231,584 @@
     var top = document.getElementById('top');
     if (top) top.classList.toggle('scrolled', window.scrollY > 4);
   }, { passive: true });
+
+  /* ======================================================================
+     v12.0 — 스터디 성경 · A단계: 본문 중심 읽기 템플릿 · TTS 낭독 · 역본 병렬 · 칠하기 모드 · 내 역본
+     ====================================================================== */
+  var VK = QA_MODE ? 'bc.v12.v1:qa' : 'bc.v12.v1';
+  function blankV12() {
+    return {
+      ttsRate: 1, ttsPos: null, paint: false, paintColor: 'y', quiet: false, par: 'off',
+      own: null, games: { best: 0, level: 1, plays: 0 }, custom: null, dictL: 'A', mem: null
+    };
+  }
+  var V = (function () {
+    var v = blankV12();
+    try {
+      var raw = localStorage.getItem(VK);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          ['ttsRate', 'paintColor', 'par', 'dictL'].forEach(function (k) { if (typeof o[k] === 'string' || typeof o[k] === 'number') v[k] = o[k]; });
+          ['paint', 'quiet'].forEach(function (k) { v[k] = !!o[k]; });
+          v.ttsPos = (o.ttsPos && o.ttsPos.b && byBook[o.ttsPos.b]) ? o.ttsPos : null;
+          v.own = (o.own && typeof o.own === 'object') ? o.own : null;
+          v.games = (o.games && typeof o.games === 'object') ? o.games : v.games;
+          v.custom = (o.custom && o.custom.books && o.custom.books.length) ? o.custom : null;
+          v.mem = (o.mem && typeof o.mem === 'object') ? o.mem : null;
+        }
+      }
+    } catch (e) { /* silent */ }
+    return v;
+  })();
+  function saveV() { try { localStorage.setItem(VK, JSON.stringify(V)); } catch (e) { /* silent */ } }
+  BC.v12 = { get: function () { return V; }, key: VK };
+
+  /* ---------- A1. 읽기 설정 확장: 글꼴 · 크기 · 자간 · 줄간격 · 조용한 읽기 ---------- */
+  PREF_FS = [14, 15.5, 17, 18.5, 20, 22];
+  PREF_LH = [1.6, 1.8, 2.0, 2.2];
+  var PREF_LS = ['-.01em', '0em', '.02em', '.05em'];
+  var PREF_FF = {
+    serif: '"Noto Serif KR","Nanum Myeongjo","Batang","Apple SD Gothic Neo",Georgia,serif',
+    sans: 'system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif',
+    round: '"Nanum Gothic","Noto Sans KR","Apple SD Gothic Neo",sans-serif'
+  };
+  /* ---------- A2. TTS 낭독 (브라우저 speechSynthesis) ---------- */
+  var TTS_OK = (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined');
+  var TT = { on: false, b: '', ch: 0, v: 1, playing: false, loopFrom: 0, utter: null, voice: null, timer: null };
+  function ttsVoices() {
+    if (!TTS_OK) return [];
+    try { return window.speechSynthesis.getVoices() || []; } catch (e) { return []; }
+  }
+  function ttsPickVoice() {
+    var vs = ttsVoices();
+    var ko = vs.filter(function (x) { return /^ko/i.test(x.lang || ''); });
+    TT.voice = ko.length ? ko[0] : null;
+    return TT.voice;
+  }
+  if (TTS_OK && window.speechSynthesis) {
+    try { window.speechSynthesis.onvoiceschanged = function () { ttsPickVoice(); }; } catch (e) { }
+    ttsPickVoice();
+  }
+  function ttsVerses() {
+    var d = BB.done[TT.b];
+    if (!d || !d.ch || !d.ch[TT.ch - 1]) return [];
+    return d.ch[TT.ch - 1];
+  }
+  function ttsSetRate(r) { V.ttsRate = r; saveV(); }
+  function ttsPaint() {
+    Array.prototype.forEach.call(document.querySelectorAll('#chapbody .vblock.tts-on'), function (el) { el.classList.remove('tts-on'); });
+    var el = document.querySelector('#chapbody .vblock[data-v="' + TT.v + '"]');
+    if (el) { el.classList.add('tts-on'); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }
+    var lab = document.getElementById('ttsNow');
+    if (lab) { var bk = byBook[TT.b]; lab.textContent = (bk ? bk.abbr : '') + ' ' + TT.ch + ':' + TT.v + (TT.playing ? ' 낭독 중' : ' 일시정지'); }
+  }
+  function ttsChrome() {
+    var host = document.getElementById('ttsbar');
+    if (!host) return;
+    var playBtn = host.querySelector('[data-act="v12tts-play"]');
+    if (playBtn) playBtn.textContent = TT.playing ? '⏸ 일시정지' : (TT.v > 1 || TT.loopFrom ? '▶ 이어 듣기' : '▶ 낭독 시작');
+    var loopBtn = host.querySelector('[data-act="v12tts-loop"]');
+    if (loopBtn) { loopBtn.classList.toggle('on', !!TT.loopFrom); loopBtn.textContent = TT.loopFrom ? '🔁 ' + TT.loopFrom + '절부터 반복' : '🔁 구간 반복'; }
+    Array.prototype.forEach.call(host.querySelectorAll('[data-act="v12tts-rate"]'), function (b) {
+      var r = parseFloat(b.getAttribute('data-r'));
+      b.classList.toggle('on', Math.abs(r - (V.ttsRate || 1)) < 0.01);
+    });
+    ttsPaint();
+  }
+  function ttsSpeakCur() {
+    if (!TTS_OK) return;
+    var vs = ttsVerses();
+    if (TT.v < 1) TT.v = 1;
+    if (TT.v > vs.length) {
+      if (TT.loopFrom) { TT.v = TT.loopFrom; }
+      else { ttsStop(true); toast('이 장의 낭독을 마쳤어요'); return; }
+    }
+    var txt = vs[TT.v - 1] || '';
+    if (!txt) { TT.v++; ttsSpeakCur(); return; }
+    try { window.speechSynthesis.cancel(); } catch (e) { }
+    var u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ko-KR';
+    if (TT.voice) u.voice = TT.voice;
+    u.rate = Number(V.ttsRate) || 1;
+    u.pitch = 1;
+    TT.utter = u;
+    u.onend = function () {
+      if (!TT.playing || TT.utter !== u) return;
+      var arr = ttsVerses();
+      if (TT.v >= arr.length && TT.loopFrom && TT.loopFrom < TT.v) { TT.v = TT.loopFrom; }
+      else if (TT.v >= arr.length) { ttsStop(true); toast('이 장의 낭독을 마쳤어요'); return; }
+      else TT.v++;
+      V.ttsPos = { b: TT.b, ch: TT.ch, v: TT.v };
+      saveV();
+      ttsPaint(); ttsChrome();
+      ttsSpeakCur();
+    };
+    u.onerror = function () { if (TT.playing) { TT.playing = false; ttsChrome(); } };
+    TT.playing = true;
+    try { window.speechSynthesis.speak(u); } catch (e) { TT.playing = false; }
+    ttsPaint(); ttsChrome();
+  }
+  function ttsPlay(b, ch, fromV) {
+    if (!TTS_OK) { toast('이 브라우저는 낭독을 지원하지 않습니다'); return; }
+    if (TT.playing) { ttsPause(); return; }
+    if (TT.b !== b.id || TT.ch !== ch) { TT.b = b.id; TT.ch = ch; TT.v = 1; TT.loopFrom = 0; }
+    if (fromV) TT.v = fromV;
+    if (TT.v < 1 || TT.v > ttsVerses().length) TT.v = 1;
+    ttsPickVoice();
+    ttsSpeakCur();
+    V.ttsPos = { b: TT.b, ch: TT.ch, v: TT.v }; saveV();
+  }
+  function ttsPause() {
+    if (!TTS_OK) return;
+    TT.playing = false;
+    try { window.speechSynthesis.pause(); } catch (e) { }
+    V.ttsPos = { b: TT.b, ch: TT.ch, v: TT.v }; saveV();
+    ttsChrome();
+    toast('낭독을 잠시 멈췄어요');
+  }
+  function ttsStop(done) {
+    TT.playing = false;
+    if (TTS_OK) { try { window.speechSynthesis.cancel(); } catch (e) { } }
+    TT.utter = null;
+    if (done) { V.ttsPos = { b: TT.b, ch: TT.ch, v: Math.max(1, TT.v) }; saveV(); }
+    Array.prototype.forEach.call(document.querySelectorAll('#chapbody .vblock.tts-on'), function (el) { el.classList.remove('tts-on'); });
+    ttsChrome();
+  }
+  function ttsJump(d) {
+    if (!TT.b) return;
+    var arr = ttsVerses();
+    TT.v = Math.min(arr.length, Math.max(1, TT.v + d));
+    V.ttsPos = { b: TT.b, ch: TT.ch, v: TT.v }; saveV();
+    if (TT.playing) ttsSpeakCur(); else { ttsPaint(); ttsChrome(); }
+  }
+  function ttsBarHtml(b, ch) {
+    if (!TTS_OK) {
+      return '<div class="ttsbar unsupported" id="ttsbar"><span>🔇 이 브라우저는 음성 낭독(speechSynthesis)을 지원하지 않아 낭독 버튼을 숨겼습니다.</span></div>';
+    }
+    var rates = [0.8, 1, 1.2, 1.5];
+    var pos = V.ttsPos && V.ttsPos.b === b.id && V.ttsPos.ch === ch ? V.ttsPos.v : 0;
+    if (TT.b !== b.id || TT.ch !== ch) { TT.b = b.id; TT.ch = ch; TT.v = pos || 1; TT.loopFrom = 0; TT.playing = false; }
+    var lead = pos > 1 ? '이어 듣기 ' + pos + '절부터' : '이 장을 소리 내어 듣기';
+    var h = '<div class="ttsbar" id="ttsbar" role="region" aria-label="낭독 도구">' +
+      '<div class="ttsrow1"><span class="ttslbl">🔊 낭독</span><span class="ttsnow" id="ttsNow">' + esc(lead) + '</span></div>' +
+      '<div class="ttsrow2">' +
+      '<button class="rbtn ttsplay" data-act="v12tts-play" data-b="' + b.id + '" data-ch="' + ch + '">▶ 낭독 시작</button>' +
+      '<button class="rbtn" data-act="v12tts-step" data-d="-1" aria-label="이전 절">⏮</button>' +
+      '<button class="rbtn" data-act="v12tts-step" data-d="1" aria-label="다음 절">⏭</button>' +
+      '<button class="rbtn" data-act="v12tts-loop">🔁 구간 반복</button>' +
+      '<button class="rbtn" data-act="v12tts-stop">⏹</button>' +
+      '</div><div class="ttsrow3"><span class="ttsrate">속도</span>' +
+      rates.map(function (r) {
+        return '<button class="rbtn small' + (Math.abs((V.ttsRate || 1) - r) < 0.01 ? ' on' : '') + '" data-act="v12tts-rate" data-r="' + r + '">' + r + '×</button>';
+      }).join('') +
+      '<span class="ttshint">절을 누르면 그 절부터 · 구간 반복은 지금 절부터 장 끝까지</span></div></div>';
+    return h;
+  }
+  function ttsSyncPos() {
+    if (TT.b && TT.ch) { V.ttsPos = { b: TT.b, ch: TT.ch, v: TT.v }; saveV(); }
+  }
+  window.addEventListener('hashchange', function () {
+    if (!TT.playing) return;
+    var h = location.hash || '';
+    if (h.indexOf('#/bible/' + TT.b + '/' + TT.ch) !== 0) ttsStop(true);
+  });
+
+  /* ---------- A3. 역본 병렬 — 개역한글 + KJV(1769 공개 도메인) ---------- */
+  var KJV = { cache: {}, done: {}, fail: {} };
+  function kjvFile(b) {
+    var n = (bookIdx[b.id] || 0) + 1;
+    return './data/kjv/' + (n < 10 ? '0' + n : String(n)) + '_' + b.id + '.json';
+  }
+  function loadKjv(b) {
+    if (KJV.done[b.id]) return Promise.resolve(KJV.done[b.id]);
+    if (KJV.cache[b.id]) return KJV.cache[b.id];
+    var p = fetch(kjvFile(b), { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) { KJV.done[b.id] = d; return d; }, function (e) { delete KJV.cache[b.id]; KJV.fail[b.id] = 1; throw e; });
+    KJV.cache[b.id] = p;
+    return p;
+  }
+  function kjvPlain(t) {
+    return String(t == null ? '' : t).replace(/\{[HG]\d+\}/g, '').replace(/\s+([.,;:!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/g, '');
+  }
+  function kjvWords(t) {
+    /* "In{H7225} the beginning{H7225}" → [[단어, [번호,...]], ...] — 낱말 사이 공백은 원문 그대로 보존 */
+    var out = [], last = 0, m, re = /\{([HG]\d+)\}/g;
+    var pieces = [], cur = '';
+    var i = 0, s = String(t || '');
+    var re2 = /([A-Za-z0-9'\u2019-]+)((?:\{[HG]\d+\})+)?/g, mm;
+    while ((mm = re2.exec(s))) {
+      var nums = [];
+      if (mm[2]) { var re3 = /\{([HG]\d+)\}/g, n3; while ((n3 = re3.exec(mm[2]))) nums.push(n3[1]); }
+      out.push({ w: mm[1], n: nums });
+    }
+    return out;
+  }
+  function kjvVerse(bid, ch, v) {
+    var d = KJV.done[bid];
+    if (!d || !d.ch || !d.ch[ch - 1]) return '';
+    return kjvPlain(d.ch[ch - 1][v - 1] || '');
+  }
+  function kjvRaw(bid, ch, v) {
+    var d = KJV.done[bid];
+    if (!d || !d.ch || !d.ch[ch - 1]) return '';
+    return d.ch[ch - 1][v - 1] || '';
+  }
+
+  /* 내 역본(사용자 로컬 파일) — IndexedDB에만 저장 */
+  var OWN_DB = QA_MODE ? 'bc12own:qa' : 'bc12own';
+  var OWN = { mem: {}, ready: false, idb: null };
+  function ownOpen() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no-idb')); return; }
+      var rq;
+      try { rq = indexedDB.open(OWN_DB, 1); } catch (e) { rej(e); return; }
+      rq.onupgradeneeded = function () { try { rq.result.createObjectStore('v'); } catch (e) { } };
+      rq.onsuccess = function () { OWN.idb = rq.result; res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function ownGetAll() {
+    if (OWN.ready) return Promise.resolve(OWN.mem);
+    return ownOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('v', 'readonly'), st = tx.objectStore('v'), out = {};
+        var rq = st.openCursor();
+        rq.onsuccess = function () { var c = rq.result; if (c) { out[c.key] = c.value; c.continue(); } else { OWN.mem = out; OWN.ready = true; res(out); } };
+        rq.onerror = function () { rej(rq.error); };
+      });
+    }, function () { OWN.ready = true; return OWN.mem; });
+  }
+  function ownPutMany(map) {
+    return ownOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('v', 'readwrite'), st = tx.objectStore('v');
+        Object.keys(map).forEach(function (k) { st.put(map[k], k); });
+        tx.oncomplete = function () { Object.keys(map).forEach(function (k) { OWN.mem[k] = map[k]; }); res(); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    }, function () { Object.keys(map).forEach(function (k) { OWN.mem[k] = map[k]; }); OWN.ready = true; return Promise.resolve(); });
+  }
+  function ownClear() {
+    return ownOpen().then(function (db) {
+      return new Promise(function (res) {
+        var tx = db.transaction('v', 'readwrite'), st = tx.objectStore('v');
+        st.clear(); tx.oncomplete = function () { OWN.mem = {}; OWN.ready = true; res(); }; tx.onerror = function () { res(); };
+      });
+    }, function () { OWN.mem = {}; OWN.ready = true; return Promise.resolve(); }).then(function () {
+      V.own = null; saveV();
+    });
+  }
+  function ownVerse(bid, ch, v) {
+    var arr = OWN.mem[bid + ':' + ch];
+    return (arr && arr[v - 1]) ? arr[v - 1] : '';
+  }
+  function ownParseJson(o) {
+    var out = {}, name = '', n = 0;
+    function put(bk, ch, v, t) { var b = byBook[bk]; if (!b || !(ch >= 1 && ch <= b.ch)) return; var k = bk + ':' + ch; (out[k] = out[k] || [])[v - 1] = String(t || '').trim(); n++; }
+    function resolveBook(s) {
+      var q = norm(String(s || '').replace(/[0-9]/g, ''));
+      var al = bookAliases(), best = null;
+      Object.keys(al).forEach(function (k) { if (norm(k) === q && (!best || k.length > best.len)) best = { id: al[k], len: k.length }; });
+      if (best) return best.id;
+      Object.keys(byBook).forEach(function (k) { if (k === q) best = { id: k }; });
+      return best ? best.id : null;
+    }
+    if (typeof o.name === 'string') name = o.name;
+    if (Array.isArray(o)) {
+      o.forEach(function (it) { if (it && it.b && it.ch && it.v) put(it.b, +it.ch, +it.v, it.t || it.text || ''); });
+      return { name: name, map: out, n: n };
+    }
+    /* {"창세기 1:1": "본문"} / {"gen:1:1": "..."} */
+    var keys = Object.keys(o).filter(function (k) { return typeof o[k] === 'string'; });
+    if (keys.length) {
+      keys.forEach(function (k) {
+        var m = String(k).replace(/[\[\]()]/g, '').match(/^\s*(.+?)\s*(\d+)\s*[:：]\s*(\d+)\s*$/);
+        if (!m) return;
+        var bk = resolveBook(m[1]);
+        if (bk) put(bk, +m[2], +m[3], o[k]);
+      });
+      if (n) return { name: name, map: out, n: n };
+    }
+    /* {"books": {"gen": {"ch": [[...]]}}} 또는 {"gen": [[...]]} */
+    var books = o.books || o;
+    Object.keys(books).forEach(function (bk) {
+      var b = byBook[bk] || byBook[resolveBook(bk)];
+      if (!b) return;
+      var chs = books[bk] && (books[bk].ch || books[bk]);
+      if (!Array.isArray(chs)) return;
+      chs.forEach(function (arr, ci) {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function (t, vi) { if (typeof t === 'string') put(b.id, ci + 1, vi + 1, t); });
+      });
+    });
+    return { name: name || (typeof o.version === 'string' ? o.version : ''), map: out, n: n };
+  }
+  function ownParseTxt(txt) {
+    var out = {}, n = 0, curBook = null, curCh = 0, name = '';
+    var al = bookAliases();
+    function findBook(s) {
+      var q = norm(s); if (!q) return null;
+      var best = null;
+      Object.keys(al).forEach(function (k) { if (norm(k) === q && (!best || k.length > best.len)) best = { id: al[k], len: k.length }; });
+      if (!best) Object.keys(al).forEach(function (k) { if (q.indexOf(norm(k)) === 0 && (!best || k.length > best.len)) best = { id: al[k], len: k.length }; });
+      return best ? best.id : null;
+    }
+    function put(bk, ch, v, t) { var b = byBook[bk]; if (!b || !(ch >= 1 && ch <= b.ch)) return; var k = bk + ':' + ch; (out[k] = out[k] || [])[v - 1] = String(t || '').trim(); n++; }
+    String(txt).replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      if (!s) return;
+      if (/^#\s*/.test(s)) { if (!name) name = s.replace(/^#\s*/, '').slice(0, 40); return; }
+      /* (1) 창세기 1:1 본문  /  창 1:1 본문  /  Genesis 1:1 본문 */
+      var m = s.match(/^\[?([가-힣A-Za-z0-9 ]{1,14})\]?\s*(\d+)\s*[:：]\s*(\d+)\s*[.\-–]?\s*(.+)$/);
+      if (m) {
+        var bk = findBook(m[1].replace(/\d+$/, '')) || (byBook[m[1]] ? m[1] : null);
+        if (bk) { put(bk, +m[2], +m[3], m[4]); curBook = bk; curCh = +m[2]; return; }
+      }
+      /* (2) 창세기 1장  /  Chapter 1  */
+      var m2 = s.match(/^\[?([가-힣A-Za-z0-9 ]{1,14})\]?\s*(\d+)\s*장[.:]?$/);
+      if (m2) { var b2 = findBook(m2[1]); if (b2) { curBook = b2; curCh = +m2[2]; return; } }
+      var m3 = s.match(/^(?:chapter|ch\.?)\s*(\d+)/i);
+      if (m3 && curBook) { curCh = +m3[1]; return; }
+      /* (3) 1:1 본문 (장 제목 아래) */
+      var m4 = s.match(/^(\d+)\s*[:：]\s*(\d+)\s*[.\-–]?\s*(.+)$/);
+      if (m4 && curBook) { put(curBook, +m4[1], +m4[2], m4[3]); return; }
+      /* (4) 1 본문 (절 번호만) */
+      var m5 = s.match(/^(\d+)\s*[.)]?\s+(.+)$/);
+      if (m5 && curBook && curCh) { put(curBook, curCh, +m5[1], m5[2]); return; }
+    });
+    return { name: name, map: out, n: n };
+  }
+  function ownImportFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var txt = String(reader.result || '');
+      var res;
+      try {
+        if (/\.json$/i.test(file.name) || /^\s*[\{\[]/.test(txt)) { res = ownParseJson(JSON.parse(txt)); }
+        else res = ownParseTxt(txt);
+      } catch (e) { toast('파일을 읽을 수 없습니다 — 형식을 확인해 주세요'); return; }
+      if (!res || !res.n) { toast('절을 찾지 못했어요 — “창세기 1:1 본문” 형식이나 JSON을 넣어 주세요'); return; }
+      var clean = {};
+      Object.keys(res.map).forEach(function (k) { clean[k] = res.map[k]; });
+      ownPutMany(clean).then(function () {
+        V.own = { name: res.name || file.name.replace(/\.[a-z]+$/i, ''), at: new Date().toISOString(), n: res.n, chapters: Object.keys(clean).length };
+        saveV();
+        toast('내 역본 불러오기 완료 · ' + res.n.toLocaleString() + '절');
+        if (SHEET_OPEN) openParSheet();
+        v12ChapterRendered(byBook[(parseRoute().parts[1] || 'gen')] || byBook.gen, parseInt(parseRoute().parts[2], 10) || 1, 0);
+      }, function () { toast('저장하지 못했습니다'); });
+    };
+    reader.readAsText(file);
+  }
+
+  function openParSheet() {
+    var cur = V.par || 'off';
+    function opt(id, t, d) {
+      return '<button class="paropt' + (cur === id ? ' on' : '') + '" data-act="v12parset" data-v="' + id + '"><b>' + t + '</b><span>' + d + '</span></button>';
+    }
+    var ownHtml = V.own
+      ? '<div class="parown"><b>' + esc(V.own.name || '내 역본') + '</b><span>' + (V.own.n || 0).toLocaleString() + '절 · ' + (V.own.chapters || 0) + '장 저장됨</span>' +
+        '<button class="btn sm" data-act="v12ownclear">지우기</button></div>'
+      : '<div class="parown empty">아직 불러온 역본이 없습니다.</div>';
+    var body = '<div class="parsheet">' +
+      '<div class="slabel">병렬 보기</div>' +
+      '<div class="paropts">' +
+      opt('off', '끄기', '개역한글 본문만') +
+      opt('vert', '세로', '한글 절 아래에 KJV(영어)') +
+      opt('horiz', '가로', '한 절을 좌우 두 단으로') +
+      opt('grid', '바둑판', '두 단을 엇갈려 배치') +
+      '</div>' +
+      '<p class="v12note">영어 본문은 <b>킹제임스역(KJV, 1769, 공개 도메인)</b>입니다. 장·절 번호 체계가 개역한글과 같은 31,102절이며, 절 구분이 다른 4개 장은 안내를 띄웁니다. 권 단위로 지연 로딩합니다.</p>' +
+      '<div class="slabel" style="margin-top:12px">내 역본 파일 불러오기</div>' +
+      ownHtml +
+      '<p class="v12note">내가 가진 역본 파일을 이 기기에만 넣어 개역한글과 함께 볼 수 있습니다. 서버로 올리지 않습니다.<br>JSON: <code>{"창세기 1:1":"본문"}</code> 또는 <code>[{"b":"gen","ch":1,"v":1,"t":"본문"}]</code> · TXT: 한 줄에 <code>창세기 1:1 본문</code></p>' +
+      '<div class="sacts"><button class="btn primary" data-act="v12ownpick">📁 역본 파일 고르기</button><button class="btn" data-act="sheetclose">닫기</button></div>' +
+      '<input type="file" id="ownFile" accept=".json,.txt,text/plain,application/json" style="display:none">' +
+      '</div>';
+    openSheetRaw(sheetShell('역본 병렬 · 내 역본', '개역한글 · KJV', body));
+  }
+
+  /* ---------- A4. 형광펜 칠하기 모드 ---------- */
+  function paintColorRow() {
+    if (!V.paint) return '';
+    return '<div class="paintrow" id="paintrow"><span class="paintlbl">🖍 칠하는 중 — 절을 누르면 차례로 칠해집니다</span>' +
+      Object.keys(HL_COLORS).map(function (c) {
+        return '<button class="hlsw ' + c + (V.paintColor === c ? ' on' : '') + '" data-act="v12paintcolor" data-c="' + c + '" aria-label="' + HL_COLORS[c] + '"></button>';
+      }).join('') + '</div>';
+  }
+  function v12paintVerse(vrow) {
+    var vb = vrow.closest('.vblock');
+    if (!vb) return;
+    var r2 = parseRoute();
+    var bk = byBook[r2.parts[1]], ch = parseInt(r2.parts[2], 10) || 1;
+    var n = parseInt(vb.getAttribute('data-v'), 10) || 1;
+    if (!bk) return;
+    var ref = 'bv:' + bk.id + ':' + ch + ':' + n;
+    var prev = hlOf(ref), c = V.paintColor || 'y';
+    var rec = setHl(ref, (prev && prev.c === c) ? '' : c, verseTextOf(bk, ch, n));
+    paintHl(ref, rec ? rec.c : '');
+    vb.classList.toggle('hasbm', isBm(ref));
+    vb.classList.toggle('painted', !!rec);
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { } }
+  }
+
+  /* ---------- 읽기 화면 도구 (v12) ---------- */
+  /* 장 본문이 그려진 직후 — 병렬 본문 주입 · 낭독 위치 표시 · 펜슬 캔버스 */
+  function v12ChapterRendered(b, ch, fv) {
+    if (!b) return;
+    if (TT.b !== b.id || TT.ch !== ch) { /* 다른 장으로 이동 */ }
+    var body = document.getElementById('chapbody');
+    if (body && V.quiet && !body.querySelector('.qtitle')) {
+      var qh = document.createElement('div');
+      qh.className = 'qtitle';
+      qh.innerHTML = '<b>' + esc(b.name) + ' ' + ch + '장</b><span>개역한글판' + (V.par && V.par !== 'off' ? ' · KJV 병렬' : '') + '</span>';
+      body.insertBefore(qh, body.firstChild);
+    }
+    if (body) body.className = 'reader' + (V.par && V.par !== 'off' ? ' par-' + V.par : '');
+    /* 병렬 */
+    if (V.par && V.par !== 'off' && body) {
+      Array.prototype.forEach.call(body.querySelectorAll('.kjvline,.ownline,.parnote'), function (el) { el.remove(); });
+      var apply = function () {
+        var vsN = (BB.done[b.id] && BB.done[b.id].ch && BB.done[b.id].ch[ch - 1] || []).length;
+        var kd = KJV.done[b.id];
+        var kn = (kd && kd.ch && kd.ch[ch - 1]) ? kd.ch[ch - 1].length : 0;
+        if (kn && vsN && kn !== vsN) {
+          var note = document.createElement('div'); note.className = 'parnote';
+          note.textContent = '이 장은 개역한글(' + vsN + '절)과 KJV(' + kn + '절)의 절 구분이 달라 절 번호 순서대로 맞춰 보여 줍니다.';
+          var art = document.getElementById('chapbody'); if (art) art.insertBefore(note, art.querySelector('.vblock'));
+        }
+        Array.prototype.forEach.call(body.querySelectorAll('.vblock[data-v]'), function (vb) {
+          var n = parseInt(vb.getAttribute('data-v'), 10) || 1;
+          var kt = kjvVerse(b.id, ch, n), ot = ownVerse(b.id, ch, n);
+          var row = vb.querySelector('.vrow');
+          if (kt) {
+            var d = document.createElement('div'); d.className = 'kjvline'; d.innerHTML = '<span class="kjvtag">KJV</span>' + esc(kt);
+            if (row && row.nextSibling) vb.insertBefore(d, row.nextSibling); else vb.appendChild(d);
+          }
+          if (ot) {
+            var d2 = document.createElement('div'); d2.className = 'ownline'; d2.innerHTML = '<span class="kjvtag">' + esc((V.own && V.own.name) || '내 역본') + '</span>' + esc(ot);
+            if (row && row.nextSibling) vb.insertBefore(d2, row.nextSibling); else vb.appendChild(d2);
+          }
+        });
+      };
+      var tasks = [loadKjv(b).catch(function () { })];
+      if (V.own) tasks.push(ownGetAll().catch(function () { }));
+      Promise.all(tasks).then(function () { if (parseRoute().parts[1] === b.id && (parseInt(parseRoute().parts[2], 10) || 1) === ch) apply(); });
+    }
+    if (body) {
+      Array.prototype.forEach.call(body.querySelectorAll('.vblock.tts-on'), function (el) { el.classList.remove('tts-on'); });
+      if (TT.b === b.id && TT.ch === ch) ttsPaint();
+    }
+    var vh = document.getElementById('view');
+    if (V.quiet && vh && !vh.querySelector('#qbar')) {
+      vh.insertAdjacentHTML('afterbegin', quietBarHtml());
+    }
+    ttsChrome();
+  }
+
+  /* 조용한 읽기 중 떠 있는 나가기 막대 */
+  function quietBarHtml() {
+    if (!V.quiet) return '';
+    return '<div class="qbar" id="qbar"><button class="rbtn" data-act="v12quiet" data-v="0">↩ 조용히 끄기</button>' +
+      '<button class="rbtn" data-act="v12tts-quick">🔊 듣기</button>' +
+      '<button class="rbtn" data-act="rdpref">Aa 설정</button></div>';
+  }
+  function v12IsChapterRoute() {
+    var r2 = parseRoute();
+    return r2.parts[0] === 'bible' && r2.parts[1] && byBook[r2.parts[1]] && r2.parts[2];
+  }
+  function v12CurChapter() {
+    var r2 = parseRoute();
+    if (r2.parts[0] !== 'bible' || !byBook[r2.parts[1]] || !r2.parts[2]) return null;
+    return { b: byBook[r2.parts[1]], ch: Math.min(byBook[r2.parts[1]].ch, Math.max(1, parseInt(r2.parts[2], 10) || 1)) };
+  }
+
+  /* ---------- v12 동작 처리 (별도 클릭 수신기 — 기존 디스패처를 건드리지 않는다) ---------- */
+  document.addEventListener('click', function (e) {
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var a = act.getAttribute('data-act');
+    if (!a || a.indexOf('v12') !== 0) return;
+    if (a === 'v12quiet') {
+      V.quiet = act.getAttribute('data-v') === '1' ? true : (act.getAttribute('data-v') === '0' ? false : !V.quiet);
+      saveV(); applyPref();
+      render({ keepScroll: true });
+      toast(V.quiet ? '조용한 읽기 — 본문만 보입니다' : '기본 읽기 화면으로 돌아왔어요');
+      return;
+    }
+    if (a === 'v12par') { openParSheet(); return; }
+    if (a === 'v12parset') {
+      V.par = act.getAttribute('data-v') || 'off'; saveV();
+      closeSheet(true);
+      render({ keepScroll: true });
+      toast(V.par === 'off' ? '병렬 보기를 껐어요' : '병렬 보기 · ' + ({ vert: '세로', horiz: '가로', grid: '바둑판' }[V.par] || '') + ' (KJV)');
+      return;
+    }
+    if (a === 'v12ownpick') { var of = document.getElementById('ownFile'); if (of) of.click(); return; }
+    if (a === 'v12ownclear') {
+      ownClear().then(function () { toast('내 역본을 지웠어요'); if (SHEET_OPEN) openParSheet(); var cc = v12CurChapter(); if (cc) v12ChapterRendered(cc.b, cc.ch, 0); });
+      return;
+    }
+    if (a === 'v12paint') {
+      V.paint = !V.paint; saveV();
+      render({ keepScroll: true });
+      toast(V.paint ? '칠하기 모드 — 절을 누르면 차례로 칠해집니다' : '칠하기 모드를 껐어요');
+      return;
+    }
+    if (a === 'v12paintcolor') {
+      V.paintColor = act.getAttribute('data-c') || 'y'; saveV();
+      var pr = document.getElementById('paintrow');
+      if (pr) Array.prototype.forEach.call(pr.querySelectorAll('.hlsw'), function (el) { el.classList.toggle('on', el.getAttribute('data-c') === V.paintColor); });
+      return;
+    }
+    if (a === 'v12tts-quick') { var qc = v12CurChapter(); if (qc) ttsPlay(qc.b, qc.ch, 1); return; }
+    if (a === 'v12tts-play') {
+      var tb = byBook[act.getAttribute('data-b')], tch = parseInt(act.getAttribute('data-ch'), 10) || 1;
+      if (!tb) return;
+      if (TT.playing) { ttsPause(); return; }
+      if (TTS_OK && window.speechSynthesis && window.speechSynthesis.paused && TT.b === tb.id && TT.ch === tch) {
+        try { window.speechSynthesis.resume(); } catch (err) { }
+        TT.playing = true; ttsChrome(); return;
+      }
+      if (TT.b !== tb.id || TT.ch !== tch) {
+        var pos = (V.ttsPos && V.ttsPos.b === tb.id && V.ttsPos.ch === tch) ? V.ttsPos.v : 1;
+        ttsPlay(tb, tch, pos || 1);
+      } else {
+        ttsPlay(tb, tch, (TT.playing || TT.v > 1) ? TT.v : ((V.ttsPos && V.ttsPos.b === tb.id && V.ttsPos.ch === tch) ? V.ttsPos.v : 1));
+      }
+      return;
+    }
+    if (a === 'v12tts-step') { ttsJump(parseInt(act.getAttribute('data-d'), 10) || 1); return; }
+    if (a === 'v12tts-loop') {
+      if (TT.loopFrom) { TT.loopFrom = 0; toast('구간 반복을 껐어요'); }
+      else { TT.loopFrom = TT.v || 1; toast(TT.loopFrom + '절부터 장 끝까지 반복합니다'); }
+      ttsChrome();
+      return;
+    }
+    if (a === 'v12tts-stop') { ttsStop(false); toast('낭독을 멈췄어요'); return; }
+    if (a === 'v12tts-rate') {
+      ttsSetRate(parseFloat(act.getAttribute('data-r')) || 1);
+      if (TT.playing) ttsSpeakCur(); else ttsChrome();
+      toast('낭독 속도 ' + V.ttsRate + '배');
+      return;
+    }
+    if (a === 'v12tts-go') {
+      /* 절 시트에서 "이 절부터 듣기" */
+      var gb = byBook[act.getAttribute('data-b')], gch = parseInt(act.getAttribute('data-ch'), 10) || 1, gv = parseInt(act.getAttribute('data-v'), 10) || 1;
+      if (gb) { TT.b = gb.id; TT.ch = gch; TT.v = gv; TT.loopFrom = 0; TT.playing = false; ttsPlay(gb, gch, gv); toast(gv + '절부터 낭독을 시작합니다'); }
+      return;
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'ownFile') {
+      var f = e.target.files && e.target.files[0];
+      if (f) ownImportFile(f);
+      e.target.value = '';
+    }
+  });
 
   /* ---------- boot ---------- */
   window.addEventListener('hashchange', function () {
