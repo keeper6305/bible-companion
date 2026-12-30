@@ -950,3 +950,79 @@ body.quietread #view .vrow .vmore{display:none;}
 .dictsec .dictbody{font-family:Georgia,"Times New Roman",serif; line-height:1.72; white-space:pre-wrap;}
 .dictbody{word-break:break-word;}
 .pcc.wide{grid-column:1 / -1;}
+
+/* ================= v12.2 스터디 성경 — C단계 (공관복음·암송게임·말씀카드·텍스트백업·펜슬) ================= */
+/* 공관복음 대조 */
+.hmtog{padding:2px 0 8px;}
+.hmitem{align-items:flex-start;}
+.hmnum{font-size:12px !important; font-weight:800; color:var(--accent);}
+.hms{font-size:10.5px !important; line-height:1.6;}
+.hmb{display:inline-block; font-style:normal; font-size:9px; font-weight:800; border-radius:4px; padding:0 4px; margin-right:2px; color:#fff;}
+.hmb.mat{background:#8a5a3a;} .hmb.mrk{background:#4f6b52;} .hmb.luk{background:#3e6b84;} .hmb.jhn{background:#6b4f7a;}
+.hmwrap{display:flex; flex-direction:column; gap:10px; margin-top:6px;}
+.hmcol{border:1px solid var(--line); border-radius:13px; background:var(--surface); box-shadow:var(--shadow); overflow:hidden;}
+.hmh{display:flex; align-items:baseline; gap:8px; padding:8px 11px; background:var(--soft);}
+.hmh b{font-size:12.5px;}
+.hmh span{font-size:10.5px; color:var(--muted);}
+.hm-mat .hmh{border-left:4px solid #8a5a3a;} .hm-mrk .hmh{border-left:4px solid #4f6b52;}
+.hm-luk .hmh{border-left:4px solid #3e6b84;} .hm-jhn .hmh{border-left:4px solid #6b4f7a;}
+.hmt{padding:6px 11px 10px;}
+.hmch{font-size:9.5px; font-weight:800; letter-spacing:.05em; color:var(--faint); padding:5px 0 2px;}
+.hmv{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif; font-size:13.5px; line-height:1.75; padding:2px 0; letter-spacing:-.01em;}
+.hmv i{font-style:normal; font-size:9.5px; font-weight:800; color:var(--faint); margin-right:5px; vertical-align:2px;}
+/* 암송 게임 */
+.memstat{display:flex; flex-direction:column; gap:4px; padding:11px 12px; margin-bottom:8px;}
+.meml{display:flex; align-items:baseline; gap:8px;}
+.meml b{font-size:15px;}
+.meml span{font-size:11px; color:var(--muted);}
+.memlast{font-size:10.5px; color:var(--faint);}
+.memscopes{padding-bottom:8px;}
+.memgames{display:grid; grid-template-columns:1fr; gap:8px; margin-top:4px;}
+.memg{display:grid; grid-template-columns:auto 1fr; column-gap:9px; row-gap:1px; text-align:left; padding:12px 13px; border-radius:13px;
+  background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);}
+.memg .e{grid-row:1 / 3; font-size:22px; align-self:center;}
+.memg b{font-size:13.5px;}
+.memg span{font-size:11px; color:var(--muted);}
+.memtop{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 0 8px;}
+.memqn{font-size:11px; font-weight:800; color:var(--accent);}
+.memsc{font-size:10.5px; color:var(--muted); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.mempts{font-size:11px; font-weight:800;}
+.memq{padding:16px 13px; margin-bottom:10px;}
+.memverse{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif; font-size:16px; line-height:2.05; letter-spacing:-.01em;}
+.mtok{display:inline;}
+.mblank{display:inline-block; min-width:52px; padding:0 6px; margin:2px 1px; border-radius:7px; border:1.5px dashed var(--accent);
+  color:var(--accent); font-weight:700; line-height:1.5; background:var(--soft);}
+.mblank.filled{border-style:solid; color:var(--text); background:var(--surface2);}
+.mblank.ok{border-color:var(--ok); background:var(--ok-soft); color:var(--ok);}
+.mblank.no{border-color:#c0553f; background:#f6e1db; color:#a3412e;}
+.memwords,.mchunks,.memopts{display:flex; flex-wrap:wrap; gap:7px; padding:2px 0 4px;}
+.mword,.mchunk,.mopt{font-size:12.5px; padding:8px 11px; border-radius:10px; border:1px solid var(--line); background:var(--surface);}
+.mword.used{opacity:.35;}
+.mopt{width:100%; text-align:center; font-weight:700;}
+.mopt.ok{border-color:var(--ok); background:var(--ok-soft); color:var(--ok);}
+.mopt.no{border-color:#c0553f; background:#f6e1db; color:#a3412e;}
+.morder{display:flex; flex-wrap:wrap; gap:6px; min-height:52px; align-items:center;}
+.mchunk.picked{background:var(--soft); border-color:var(--accent); font-weight:700;}
+.mchint{font-size:11.5px; color:var(--faint);}
+.memfb{padding:9px 11px; border-radius:10px; font-size:12px; line-height:1.6; margin-bottom:8px;}
+.memfb.ok{background:var(--ok-soft); color:var(--ok);}
+.memfb.no{background:#f6e1db; color:#a3412e;}
+.memdone{text-align:center; padding:20px 14px; margin-bottom:10px;}
+.memscore{font-size:46px; font-weight:800; letter-spacing:-.03em; line-height:1.1;}
+.memscore span{font-size:15px; font-weight:700; margin-left:3px; color:var(--muted);}
+.memacc{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.memmsg{font-size:13px; margin-top:10px; font-weight:700;}
+/* 말씀카드 */
+.cardprev{display:flex; justify-content:center; padding:4px 0 10px;}
+.cardprev canvas{width:100%; max-width:340px; height:auto; border-radius:14px; box-shadow:0 6px 24px rgba(40,30,15,.22); border:1px solid var(--line);}
+.cardtpl{flex-wrap:wrap; gap:6px;}
+.ctpl{font-size:11.5px; font-weight:700; padding:8px 13px; border-radius:10px; border:1px solid var(--line);}
+.ctpl.on{outline:2px solid var(--accent); outline-offset:1px;}
+.cardratio{display:flex; gap:6px; flex-wrap:wrap;}
+.cardratio button{font-size:11.5px; padding:7px 10px; border-radius:9px; border:1px solid var(--line); background:var(--surface2);}
+.cardratio button.on{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700;}
+/* 펜슬 */
+.pencilrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 9px; margin-bottom:8px; border-radius:11px; background:var(--soft); border:1px dashed var(--accent);}
+.pencilbl{font-size:10.5px; font-weight:700; color:var(--accent); flex:1; min-width:0; line-height:1.45;}
+.penc{position:absolute; left:0; top:0; width:100%; height:100%; z-index:5; touch-action:none; cursor:crosshair;}
+body.quietread #pencilrow{display:none !important;}

@@ -34,7 +34,9 @@
     word: ['data/words.js', 'data/w2.js', 'data/w3.js', 'data/w4.js'],
     per: ['data/c1.js', 'data/c2.js', 'data/c3.js', 'data/c4.js', 'data/c5.js', 'data/c6.js',
       'data/c7.js', 'data/c8.js', 'data/c9.js', 'data/c10.js', 'data/c11.js', 'data/c12.js'],
-    v12bg: ['data/v12bg.js']
+    v12bg: ['data/v12bg.js'],
+    v12harm: ['data/harmony.js'],
+    v12quiz: ['data/quiz.js']
   };
   var LAZY_AT = {}, LAZY_P = {};
   function lazyOne(src) {
@@ -1097,6 +1099,7 @@
       '<button class="btn" data-act="copyv" data-b="' + b.id + '" data-ch="' + ch + '" data-v="' + v + '">📋 말씀 복사</button>' +
       '<button class="btn" data-act="bm" data-bm="' + bref + '">' + (isBm(bref) ? '★ 북마크됨' : '☆ 북마크') + '</button>' +
       '<button class="btn" data-act="note" data-ref="' + bref + '">📝 묵상 노트</button>' +
+      '<button class="btn" data-act="v12card" data-b="' + b.id + '" data-ch="' + ch + '" data-v="' + v + '">🖼 말씀카드</button>' +
       (kid ? '<button class="btn" data-go="#/verse/' + kid + '">📖 해설</button>' : '') +
       '</div>' +
       '<div id="v12il" class="ilbox"></div>' +
@@ -1776,6 +1779,7 @@
     return '<section class="hero" style="padding-bottom:8px"><h1>성경 66권 전문</h1>' +
       '<p class="lead">구약 39권 · 신약 27권 <b>1,189장 전체 본문</b>을 장 단위로 읽습니다. 절을 누르면 <b>북마크·형광펜·묵상 노트</b>를 바로 남길 수 있고, <b>📖 표시</b>가 붙은 절은 배경·본질 해설로 이어집니다.</p></section>' +
       treadBarHtml() +
+      v12BibleLinksHtml() +
       planStripHtml() +
       goalCardHtml(true) +
       '<div class="search"><span class="ic">🔍</span><input id="vq" type="search" autocomplete="off" placeholder="구절·본문 검색 (예: 롬 8:28, 은혜)" value="' + esc(listState.bible.q) + '"></div>' +
@@ -1869,7 +1873,8 @@
       '<button class="rbtn' + (V.quiet ? ' on' : '') + '" data-act="v12quiet" data-v="' + (V.quiet ? '0' : '1') + '">📖 ' + (V.quiet ? '조용히 끄기' : '조용히') + '</button>' +
       '<button class="rbtn' + (V.par && V.par !== 'off' ? ' on' : '') + '" data-act="v12par">🌍 ' + parTxt + '</button>' +
       '<button class="rbtn' + (V.paint ? ' on' : '') + '" data-act="v12paint">🖍 칠하기</button>' +
-      '</div>' + paintColorRow() + ttsBarHtml(b, ch);
+      '<button class="rbtn' + (V.pencil ? ' on' : '') + '" data-act="v12pencil">✏️ 펜</button>' +
+      '</div>' + paintColorRow() + pencilRowHtml() + ttsBarHtml(b, ch);
   }
 
   /* 하단 고정 읽기 바 (v6.0) — 긴 장을 스크롤하는 중에도 읽음 표시·다음 장이 손 닿는 곳에 */
@@ -2410,10 +2415,14 @@
     return '<section class="hero" style="padding-bottom:8px"><h1>나의 묵상</h1>' +
       '<p class="lead">북마크·형광펜·노트와 통독 기록은 이 기기(브라우저 저장소)에만 저장됩니다. JSON으로 백업할 수 있습니다.</p></section>' +
       treadBarHtml() +
-      '<div class="actrow" style="padding:10px 0 6px"><button class="btn primary" data-act="newnote">✎ 새 묵상 노트</button></div>' +
+      '<div class="actrow" style="padding:10px 0 6px"><button class="btn primary" data-act="newnote">✎ 새 묵상 노트</button>' +
+      '<button class="btn" data-go="#/memory">🎯 암송 게임</button></div>' +
       '<div class="actrow" style="padding:0 0 8px"><button class="btn" data-act="export">⬇ 백업 내보내기</button>' +
-      '<button class="btn" data-act="import">⬆ 가져오기</button></div>' +
+      '<button class="btn" data-act="import">⬆ 가져오기</button>' +
+      '<button class="btn" data-act="v12exporttxt">📄 텍스트 내보내기</button>' +
+      '<button class="btn" data-act="v12importtxt">📄 텍스트 가져오기</button></div>' +
       '<input type="file" id="impFile" accept="application/json,.json" style="display:none">' +
+      '<input type="file" id="impTxt" accept=".txt,text/plain" style="display:none">' +
       jump +
       '<h2 class="sec" id="sec-bm">북마크 ' + bms.length + '</h2>' + bh +
       '<h2 class="sec" id="sec-hl">형광펜 ' + hlAll.length + '</h2>' + hlChips + hh +
@@ -2424,9 +2433,10 @@
 
   function exportPayload() {
     return {
-      app: 'bible-companion', version: 4, exportedAt: new Date().toISOString(),
+      app: 'bible-companion', version: 12, exportedAt: new Date().toISOString(),
       bookmarks: S.bookmarks, notes: S.notes,
-      read: S.read, days: S.days, hl: S.hl, pref: S.pref, last: S.last, plan: S.plan
+      read: S.read, days: S.days, hl: S.hl, pref: S.pref, last: S.last, plan: S.plan,
+      v12: { games: V.games, custom: V.custom, quiet: V.quiet, par: V.par, ttsRate: V.ttsRate }
     };
   }
 
@@ -2483,7 +2493,8 @@
       '<h3>6. 66권 개관과 1,189장 배경</h3>' +
       '<p class="block">성경 탭에서 어느 책을 열든 <b>시대·저자·기록 목적·핵심 신학·전체 구조</b>를 담은 책 개관을 먼저 읽을 수 있습니다. 각 장을 열면 그 장의 <b>주요 내용·시대·지리·문화 배경·읽기 포인트</b>가 본문 위에 표시됩니다. 66권 1,189장 전부를 정통 개론·주석의 합의된 내용으로 정리했고, 연대나 저자처럼 학계가 갈리는 지점은 ‘해석 주의’로 밝혔습니다.</p>' +
       '<p class="block">본문에서 절을 누르면 <b>원어 시트</b>가 열립니다. 그 절의 핵심 히브리어·헬라어 표기와 음역, 원래 뜻, 문맥 속 의미, 단어별 뜻과 성경 내 용례를 볼 수 있습니다. 원어 뜻은 BDB·HALOT·BDAG·TDNT와 표준 주석의 어휘 논의를 따랐으며, 원어가 직접 매핑된 절이 아닌 경우에는 그 책과 장의 핵심 원어를 함께 보여 줍니다.</p>' +
-      '<h3>7. 데이터와 개인정보</h3>' +
+      v12AboutHtml() +
+      '<h3>8. 데이터와 개인정보</h3>' +
       '<p class="block">북마크·형광펜·묵상 노트와 통독 기록(읽은 장·연속 읽기)은 서버로 보내지 않고 이 기기의 브라우저 저장소에만 저장됩니다. 백업 파일도 사용자가 직접 내려받을 때만 만들어집니다. 앱은 로그인도, 광고도, 추적도 사용하지 않습니다.</p>' +
       '<p class="small" style="margin-top:18px">바이블 컴패니언 · 말씀·배경·인물 묵상 · 오프라인 사용 가능(PWA)</p>' +
       '</section>';
@@ -3193,7 +3204,7 @@
         if (!hasAny) { toast('이 파일에서 복원할 항목을 찾지 못했어요'); return; }
         var nb = Array.isArray(o.bookmarks) ? o.bookmarks : [];
         var nn = Array.isArray(o.notes) ? o.notes : [];
-        var addB = 0, addN = 0, addR = 0, addH = 0, addP = 0;
+        var addB = 0, addN = 0, addR = 0, addH = 0, addP = 0, addV = 0;
         var haveB = {}; S.bookmarks.forEach(function (b) { haveB[b.ref] = 1; });
         nb.forEach(function (b) { if (b && b.ref && !haveB[b.ref]) { S.bookmarks.push(b); haveB[b.ref] = 1; addB++; } });
         var haveN = {}; S.notes.forEach(function (n) { haveN[n.id] = 1; });
@@ -3225,6 +3236,12 @@
           if (o.pref.tip1 && !S.pref.tip1) S.pref.tip1 = 1;
         }
         if (!S.last && o.last && o.last.b && byBook[o.last.b]) S.last = o.last;
+        if (o.v12 && typeof o.v12 === 'object') {
+          if (o.v12.games && typeof o.v12.games === 'object') { V.games = o.v12.games; addV = 1; }
+          if (o.v12.custom && o.v12.custom.books && o.v12.custom.books.length && !V.custom) { V.custom = o.v12.custom; addV = 1; }
+          if (o.v12.par === 'off' || o.v12.par === 'vert' || o.v12.par === 'horiz' || o.v12.par === 'grid') { if (V.par === 'off') V.par = o.v12.par; }
+          saveV();
+        }
         /* v7.0/v8.0: 통독 코스도 백업에 담긴다 (없는 예전 백업은 그대로 동작) */
         if (o.plan && typeof o.plan === 'object' && o.plan.id && courseById(String(o.plan.id)) && !S.plan) {
           S.plan = {
@@ -3242,6 +3259,7 @@
         if (addR) parts.push('읽음 ' + addR + '장');
         if (addH) parts.push('형광펜 ' + addH);
         if (addP) parts.push('코스 ' + S.plan.id);
+        if (addV) parts.push('게임·맞춤 설정');
         toast('가져왔어요 · ' + (parts.length ? parts.join(' · ') : '새로 더한 항목 없음(이미 있는 기록)'));
         render({ keepScroll: true });
       } catch (err) {
@@ -3743,6 +3761,7 @@
     if (V.quiet && vh && !vh.querySelector('#qbar')) {
       vh.insertAdjacentHTML('afterbegin', quietBarHtml());
     }
+    if (V.pencil) v12PencilInit(b, ch);
     ttsChrome();
   }
 
@@ -4233,7 +4252,7 @@
     'est', 'ezr', 'neh', 'mal', 'mat', 'mrk', 'luk', 'jhn', 'act', 'jas', 'gal', '1th', '2th', '1co', '2co', 'rom', 'eph', 'php',
     'col', 'phm', '1ti', 'tit', '2ti', '1pe', '2pe', 'heb', 'jud', '1jn', '2jn', '3jn', 'rev'];
   COURSES.push(
-    { id: 'mcheyne', name: '맥체인 1년 (M\'Cheyne, 1842)', short: '맥체인 1년', days: 365, fixed: true, note: '하루 4본문(가정 2·개인 2) · 1842년 공개 도메인 표 · 전 성경 1,189장' },
+    { id: 'mcheyne', name: '맥체인 1년 (M\'Cheyne, 1842)', short: '맥체인 1년', days: 365, fixed: true, note: '하루 4본문(가정 2·개인 2) · 1월 1일 시작 기준의 1842년 공개 도메인 표 · 전 성경 1,189장' },
     { id: 'chrono', name: '역사순 1년 (연대 배열)', short: '역사순 1년', days: 365, order: V12_ORDER_CHRONO, note: '사건 순서로 · 시편은 한 구간에 모았습니다' },
     { id: 'torah40', name: '모세오경 40일', short: '모세오경 40일', days: 40, books: ['gen', 'exo', 'lev', 'num', 'deu'], note: '창세기부터 신명기까지 187장' },
     { id: 'hist60', name: '구약 역사서 60일', short: '역사서 60일', days: 60, books: ['jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est'], note: '여호수아부터 에스더까지' },
@@ -4347,6 +4366,695 @@
       DICTQ = t.value;
       var d = document.getElementById('dictlist'); if (d) d.innerHTML = dictListHtml();
       return;
+    }
+  });
+
+  /* ======================================================================
+     v12.2 — 스터디 성경 · C단계: 공관복음 대조 · 암송 게임 · 말씀카드 · 기록 내보내기 · 펜슬 모드
+     ====================================================================== */
+
+  /* ---------- C10. 공관복음 대조 (A. T. Robertson 1922, 공개 도메인) ---------- */
+  var HM_ALL = false;
+  var HM_ORDER = ['mat', 'mrk', 'luk', 'jhn'];
+  var HM_KO = { mat: '마태복음', mrk: '마가복음', luk: '누가복음', jhn: '요한복음' };
+  var HM_CLS = { mat: 'mat', mrk: 'mrk', luk: 'luk', jhn: 'jhn' };
+  function hmRefText(ranges) {
+    return (ranges || []).map(function (r) {
+      var c1 = r[0], v1 = r[1], c2 = r[2], v2 = r[3];
+      if (v1 == null) return c1 === c2 ? c1 + '장' : c1 + '-' + c2 + '장';
+      if (c1 === c2) return c1 + ':' + v1 + (v2 !== v1 ? '-' + v2 : '');
+      return c1 + ':' + v1 + '-' + c2 + ':' + v2;
+    }).join(', ');
+  }
+  function hmFind(n) {
+    var H = BC.harmony;
+    if (!H) return null;
+    for (var i = 0; i < H.secs.length; i++) { if (H.secs[i].n === String(n)) return H.secs[i]; }
+    return null;
+  }
+  function hmLabel(s) { return s.k || s.t || ('단락 ' + s.n); }
+  function v12HarmonyList() {
+    var H = BC.harmony;
+    if (!H) {
+      v12Ensure('v12harm');
+      return '<div class="skel" style="padding:40px 16px;text-align:center"><span class="spin"></span> 공관복음 대조표를 불러오는 중…</div>';
+    }
+    var list = H.secs.filter(function (s) { return HM_ALL || s.m; });
+    var html = headBlock({ back: '#/bible', kicker: '스터디 · 공관복음', title: '📊 공관복음 대조', sub: 'A. T. Robertson 하모니(1922, 공개 도메인) · 단락 ' + H.secs.length + '개' });
+    html += '<div class="v12note">같은 사건을 네 복음서가 어떻게 기록했는지 나란히 봅니다. 단락 배열과 복음서별 본문 범위는 <b>A. T. Robertson, A Harmony of the Gospels (1922)</b>의 공개 도메인 표를 따랐고, 본문은 개역한글판을 그대로 씁니다.</div>';
+    html += '<div class="chips hmtog"><button class="chip' + (!HM_ALL ? ' on' : '') + '" data-act="v12hmall" data-v="0">주요 장면 ' + H.secs.filter(function (s) { return s.m; }).length + '</button>' +
+      '<button class="chip' + (HM_ALL ? ' on' : '') + '" data-act="v12hmall" data-v="1">전체 단락 ' + H.secs.length + '</button></div>';
+    var lastP = -1;
+    list.forEach(function (s) {
+      if (s.p !== lastP) { html += '<h2 class="sec">' + esc(H.parts[s.p] || '') + '</h2>'; lastP = s.p; }
+      var refs = HM_ORDER.filter(function (b) { return s.r[b] && s.r[b].length; }).map(function (b) {
+        return '<i class="hmb ' + HM_CLS[b] + '">' + HM_KO[b].charAt(0) + '</i>' + esc(hmRefText(s.r[b]));
+      }).join(' ');
+      html += '<button class="item hmitem" data-go="#/harmony/' + s.n + '">' +
+        '<span class="e hmnum">' + esc(s.n) + '</span>' +
+        '<span class="b"><span class="t">' + esc(hmLabel(s)) + '</span>' +
+        '<span class="s hms">' + refs + '</span>' +
+        (s.k ? '<span class="m">' + esc(s.t.length > 46 ? s.t.slice(0, 46) + '…' : s.t) + '</span>' : '') +
+        '</span></button>';
+    });
+    html += '<div class="src"><b>출처</b> ' + esc(H.src) + '</div>';
+    return html;
+  }
+  function hmExpand(ranges, d) {
+    /* 범위 → [{ch, v, t}] (개역한글 본문) */
+    var out = [];
+    (ranges || []).forEach(function (r) {
+      var c1 = r[0], v1 = r[1], c2 = r[2], v2 = r[3];
+      if (!d.ch) return;
+      if (v1 == null) {
+        for (var c = c1; c <= c2; c++) {
+          var arr = d.ch[c - 1] || [];
+          for (var i = 0; i < arr.length; i++) out.push({ ch: c, v: i + 1, t: arr[i] });
+        }
+        return;
+      }
+      for (var cc = c1; cc <= c2; cc++) {
+        var a2 = d.ch[cc - 1] || [];
+        var from = cc === c1 ? v1 : 1, to = cc === c2 ? v2 : a2.length;
+        for (var v = from; v <= to && v <= a2.length; v++) out.push({ ch: cc, v: v, t: a2[v - 1] });
+      }
+    });
+    return out;
+  }
+  function hmGospelHtml(bk, ranges, d) {
+    var rows = hmExpand(ranges, d), lastCh = 0;
+    var html = '<div class="hmcol hm-' + HM_CLS[bk] + '"><div class="hmh"><b>' + HM_KO[bk] + '</b><span>' + esc(hmRefText(ranges)) + '</span></div><div class="hmt">';
+    rows.forEach(function (r) {
+      if (r.ch !== lastCh) { html += '<div class="hmch">' + r.ch + '장</div>'; lastCh = r.ch; }
+      html += '<p class="hmv"><i>' + r.v + '</i>' + esc(r.t) + '</p>';
+    });
+    return html + '</div></div>';
+  }
+  function v12HarmonyDetail(n) {
+    var H = BC.harmony;
+    if (!H) {
+      v12Ensure('v12harm');
+      return '<div class="skel" style="padding:40px 16px;text-align:center"><span class="spin"></span> 공관복음 대조표를 불러오는 중…</div>';
+    }
+    var sec = hmFind(n);
+    if (!sec) return headBlock({ back: '#/harmony', kicker: '공관복음', title: '단락' }) + '<div class="empty">해당 단락이 없습니다.</div>';
+    var keys = HM_ORDER.filter(function (b) { return sec.r[b] && sec.r[b].length; });
+    var pending = keys.filter(function (b) { return !BB.done[b]; });
+    var html = headBlock({ back: '#/harmony', kicker: '공관복음 · ' + (H.parts[sec.p] || '') + ' · Sect. ' + sec.n, title: sec.k ? '§' + sec.n + '. ' + sec.k : '§' + sec.n + '. ' + (sec.t.length > 60 ? sec.t.slice(0, 60) + '…' : sec.t), sub: sec.t });
+    if (pending.length) {
+      var atHash = location.hash;
+      AFTER.push(function () {
+        Promise.all(pending.map(function (b) { return loadBook(byBook[b]).catch(function () { }); })).then(function () {
+          if (location.hash === atHash) render({ keepScroll: true });
+        });
+      });
+      html += '<div class="skel"><span class="spin"></span> 본문을 불러오는 중…</div>';
+      return html;
+    }
+    html += '<div class="hmwrap">';
+    keys.forEach(function (bk) { html += hmGospelHtml(bk, sec.r[bk], BB.done[bk]); });
+    html += '</div>';
+    html += '<div class="src"><b>배열 출처</b> ' + esc(H.src) + ' · <b>본문</b> 개역한글판 (퍼블릭 도메인)</div>';
+    html += '<div class="actrow"><button class="btn" data-go="#/harmony">← 대조 목록</button></div>';
+    return html;
+  }
+  function v12RouteC(p, q) {
+    if (!p.length) return null;
+    if (p[0] === 'harmony') return { html: p[1] ? v12HarmonyDetail(p[1]) : v12HarmonyList(), tab: 'bible', detail: !!p[1] };
+    if (p[0] === 'memory') return { html: v12MemoryView(), tab: 'notes', detail: false };
+    if (p[0] === 'card') return { html: v12CardView(p[1], p[2], p[3]), tab: 'bible', detail: true };
+    return null;
+  }
+
+  /* ---------- C11. 암송 게임 (빈칸 · 순서 · 절 찾기) ---------- */
+  var MEM = { view: 'hub', game: '', scope: 'all', qn: 0, total: 5, score: 0, correct: 0, cur: null, q: null, ans: false, wrong: false };
+  var MEM_SCOPES = [['all', '전체'], ['psa', '시편'], ['pro', '잠언'], ['gospel', '복음서'], ['paul', '바울 서신'], ['cath', '일반 서신'], ['prop', '예언·계시'], ['act', '사도행전']];
+  var MEM_BOOKS = { psa: ['psa'], pro: ['pro'], gospel: ['mat', 'mrk', 'luk', 'jhn'], paul: ['rom', '1co', 'gal', 'eph', 'php'], cath: ['heb', 'jas', '1jn'], prop: ['isa', 'rev'], act: ['act'] };
+  var MEM_GAMES = { blank: ['🟨', '빈칸 채우기', '빠진 단어를 보기에서 골라 채웁니다'], order: ['🧩', '순서 맞추기', '흩어진 구절 조각을 순서대로 놓습니다'], find: ['🔎', '절 찾기', '구절을 보고 어느 책·장·절인지 고릅니다'] };
+  function memShuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function memPool(scope) {
+    var Q = BC.quiz || [];
+    if (scope === 'all') return Q;
+    var bs = MEM_BOOKS[scope] || [];
+    return Q.filter(function (v) { return bs.indexOf(v.b) >= 0; });
+  }
+  function memRef(v) { var b = byBook[v.b]; return (b ? b.name : v.b) + ' ' + v.ch + ':' + v.v; }
+  function memTokens(t) { return String(t).split(/\s+/).filter(Boolean); }
+  function memCoreLen(w) { return w.replace(/[^\uAC00-\uD7A3]/g, '').length; }
+  function memDistractors(pool, verse, ans, n) {
+    var out = [], guard = 0;
+    while (out.length < n && guard < 400) {
+      guard++;
+      var v = pool[Math.floor(Math.random() * pool.length)];
+      if (v === verse) continue;
+      var ts = memTokens(v.t), w = ts[Math.floor(Math.random() * ts.length)];
+      if (!w || memCoreLen(w) < 2 || ans.indexOf(w) >= 0 || out.indexOf(w) >= 0) continue;
+      out.push(w);
+    }
+    return out;
+  }
+  function memNewQ() {
+    var pool = memPool(MEM.scope);
+    if (!pool.length) { MEM.view = 'hub'; return; }
+    var v = pool[Math.floor(Math.random() * pool.length)];
+    MEM.cur = v; MEM.ans = false; MEM.wrong = false;
+    if (MEM.game === 'blank') {
+      var toks = memTokens(v.t), cand = [];
+      toks.forEach(function (t, i) { if (memCoreLen(t) >= 2 && !/[0-9]/.test(t)) cand.push(i); });
+      var k = Math.min(cand.length, 1 + Math.min(3, MEM.level || 1));
+      memShuffle(cand);
+      var bi = cand.slice(0, k).sort(function (a, b) { return a - b; });
+      var ans = bi.map(function (i) { return toks[i]; });
+      var bank = memShuffle(ans.concat(memDistractors(pool, v, ans, k)));
+      MEM.q = { toks: toks, blanks: bi, ans: ans, bank: bank, filled: new Array(ans.length).fill(null) };
+    } else if (MEM.game === 'order') {
+      var tk = memTokens(v.t), n = tk.length, chunks = [];
+      if (n <= 4) chunks = tk.slice();
+      else {
+        var parts = Math.min(6, Math.max(3, Math.ceil(n / 2.5))), size = Math.ceil(n / parts), acc = 0;
+        for (var i = 0; i < n; i += size) chunks.push(tk.slice(i, i + size).join(' '));
+      }
+      var orig = chunks.slice();
+      var sh = chunks.slice();
+      if (sh.length > 1) { while (sh.join('|') === orig.join('|')) memShuffle(sh); }
+      MEM.q = { orig: orig, pool: sh, picked: [] };
+    } else if (MEM.game === 'find') {
+      var other = [];
+      for (var g = 0; g < 300 && other.length < 3; g++) {
+        var o = pool[Math.floor(Math.random() * pool.length)];
+        if (o === v) continue;
+        var lbl = memRef(o);
+        if (lbl === memRef(v) || other.indexOf(lbl) >= 0) continue;
+        other.push(lbl);
+      }
+      var opts = memShuffle([memRef(v)].concat(other));
+      MEM.q = { opts: opts, correct: memRef(v) };
+    }
+  }
+  function memFinish() {
+    var acc = Math.round(MEM.correct / MEM.total * 100);
+    var g = V.games || { best: 0, level: 1, plays: 0 };
+    g.plays = (g.plays || 0) + 1;
+    if (MEM.score > (g.best || 0)) g.best = MEM.score;
+    if (acc >= 80) g.level = Math.min(5, (g.level || 1) + 1);
+    else if (acc < 40) g.level = Math.max(1, (g.level || 1) - 1);
+    g.last = { game: MEM.game, score: MEM.score, acc: acc, at: new Date().toISOString(), scope: MEM.scope };
+    V.games = g; saveV();
+    MEM.view = 'done'; MEM.result = { acc: acc, score: MEM.score };
+  }
+  function v12MemoryView() {
+    if (!BC.quiz) {
+      v12Ensure('v12quiz');
+      return '<div class="skel" style="padding:40px 16px;text-align:center"><span class="spin"></span> 암송 문제를 불러오는 중…</div>';
+    }
+    var g = V.games || { best: 0, level: 1, plays: 0 };
+    var pool = memPool(MEM.scope);
+    if (MEM.view === 'hub') {
+      var html = headBlock({ back: '#/notes', kicker: '스터디 · 암송', title: '🎯 암송 게임', sub: '개역한글 본문 ' + (BC.quiz || []).length.toLocaleString() + '절 · 범위 선택 · 점수와 레벨 저장' });
+      html += '<div class="card memstat"><div class="meml"><b>레벨 ' + (g.level || 1) + '</b><span>최고 점수 ' + (g.best || 0) + ' · 플레이 ' + (g.plays || 0) + '회</span></div>' +
+        (g.last ? '<div class="memlast">최근: ' + esc((MEM_GAMES[g.last.game] || ['', '게임'])[1]) + ' · ' + g.last.score + '점 · 정답률 ' + g.last.acc + '%</div>' : '') + '</div>';
+      html += '<div class="slabel">출제 범위</div><div class="chips memscopes">' + MEM_SCOPES.map(function (s) {
+        return '<button class="chip' + (MEM.scope === s[0] ? ' on' : '') + '" data-act="v12mem-scope" data-s="' + s[0] + '">' + s[1] + ' <span class="n">' + memPool(s[0]).length + '</span></button>';
+      }).join('') + '</div>';
+      html += '<div class="memgames">' + Object.keys(MEM_GAMES).map(function (id) {
+        var m = MEM_GAMES[id];
+        return '<button class="memg" data-act="v12mem-start" data-g="' + id + '"><span class="e">' + m[0] + '</span><b>' + m[1] + '</b><span>' + m[2] + '</span></button>';
+      }).join('') + '</div>';
+      html += '<div class="v12note">한 판은 5문제입니다. 빈칸은 레벨이 오를수록 늘어나고, 정답률 80% 이상이면 레벨이 오릅니다. 점수와 레벨은 이 기기에 저장됩니다. 문제 풀은 주요 장(시편·잠언·복음서·바울·일반서신·사도행전·예언서)의 개역한글 본문 절입니다.</div>';
+      return html;
+    }
+    if (MEM.view === 'done') {
+      var r = MEM.result || { acc: 0, score: 0 };
+      var d = '<div class="card memdone"><div class="memscore">' + r.score + '<span>점</span></div>' +
+        '<div class="memacc">정답 ' + MEM.correct + ' / ' + MEM.total + ' · ' + r.acc + '%</div>' +
+        '<div class="memmsg">' + (r.acc >= 80 ? '🎉 훌륭해요! 레벨이 올랐습니다 (현재 레벨 ' + (V.games.level || 1) + ')' : (r.acc >= 40 ? '좋아요 — 조금만 더 다듬어 봅시다 (레벨 ' + (V.games.level || 1) + ')' : '괜찮아요, 다시 도전해 봅시다 (레벨 ' + (V.games.level || 1) + ')')) + '</div></div>' +
+        '<div class="sacts"><button class="btn primary" data-act="v12mem-start" data-g="' + MEM.game + '">한 판 더</button>' +
+        '<button class="btn" data-act="v12mem-quit">게임 목록으로</button></div>';
+      return headBlock({ back: '#/notes', kicker: '스터디 · 암송', title: '🎯 결과', sub: (MEM_GAMES[MEM.game] || ['', ''])[1] + ' · 범위 ' + MEM.scope }) + d;
+    }
+    /* 진행 중 */
+    if (!MEM.cur) memNewQ();
+    var head = '<div class="memtop"><span class="memqn">' + (MEM.qn + 1) + ' / ' + MEM.total + '</span>' +
+      '<span class="memsc">' + esc((MEM_GAMES[MEM.game] || ['', ''])[1]) + ' · ' + esc(memRef(MEM.cur)) + '</span>' +
+      '<span class="mempts">' + MEM.score + '점</span>' +
+      '<button class="rbtn small" data-act="v12mem-quit">그만</button></div>';
+    var body = '';
+    if (MEM.game === 'blank') {
+      var q = MEM.q, bi = 0, blankMap = {};
+      q.blanks.forEach(function (i, k) { blankMap[i] = k; });
+      var verse = q.toks.map(function (t, i) {
+        if (blankMap[i] === undefined) return '<span class="mtok">' + esc(t) + '</span>';
+        var k2 = blankMap[i], f = q.filled[k2];
+        return '<button class="mblank' + (f ? ' filled' : '') + (MEM.ans && f === q.ans[k2] ? ' ok' : '') + (MEM.ans && f !== q.ans[k2] ? ' no' : '') + '" data-act="v12mem-blank" data-i="' + k2 + '">' + (f ? esc(f) : '＿＿') + '</button>';
+      }).join(' ');
+      body += '<div class="card memq"><p class="memverse">' + verse + '</p></div>';
+      if (MEM.ans) {
+        body += '<div class="memfb ' + (MEM.wrong ? 'no' : 'ok') + '">' + (MEM.wrong ? '아쉬워요 — 정답: <b>' + esc(q.ans.join(' · ')) + '</b>' : '✓ 정답입니다!') + '</div>';
+        body += '<div class="sacts"><button class="btn primary" data-act="v12mem-next">다음 문제 →</button></div>';
+      } else {
+        body += '<div class="slabel">보기 — 빈칸을 누르면 지워집니다</div><div class="memwords">' + q.bank.map(function (w) {
+          var used = q.filled.indexOf(w) >= 0;
+          return '<button class="mword' + (used ? ' used' : '') + '" data-act="v12mem-word" data-w="' + esc(w) + '">' + esc(w) + '</button>';
+        }).join('') + '</div>';
+        body += '<div class="sacts"><button class="btn primary" data-act="v12mem-check"' + (q.filled.indexOf(null) >= 0 ? ' disabled' : '') + '>확인</button></div>';
+      }
+    } else if (MEM.game === 'order') {
+      var qo = MEM.q;
+      var pickedHtml = qo.picked.map(function (pi, j) {
+        return '<button class="mchunk picked" data-act="v12mem-unpick" data-j="' + j + '">' + esc(qo.pool[pi]) + '</button>';
+      }).join(' ');
+      body += '<div class="card memq"><div class="morder">' + (pickedHtml || '<span class="mchint">아래 조각을 순서대로 눌러 구절을 만듭니다</span>') + '</div></div>';
+      if (MEM.ans) {
+        body += '<div class="memfb ' + (MEM.wrong ? 'no' : 'ok') + '">' + (MEM.wrong ? '아쉬워요 — 바른 순서: <b>' + esc(qo.orig.join(' ')) + '</b>' : '✓ 정답입니다!') + '</div>';
+        body += '<div class="sacts"><button class="btn primary" data-act="v12mem-next">다음 문제 →</button></div>';
+      } else {
+        var rim = qo.pool.map(function (c, i) {
+          return qo.picked.indexOf(i) >= 0 ? '' : '<button class="mchunk" data-act="v12mem-pick" data-i="' + i + '">' + esc(c) + '</button>';
+        }).join(' ');
+        body += '<div class="slabel">조각</div><div class="mchunks">' + rim + '</div>';
+        body += '<div class="sacts"><button class="btn primary" data-act="v12mem-check"' + (qo.picked.length !== qo.pool.length ? ' disabled' : '') + '>확인</button></div>';
+      }
+    } else if (MEM.game === 'find') {
+      var qf = MEM.q;
+      body += '<div class="card memq"><p class="memverse">' + esc(MEM.cur.t) + '</p></div><div class="slabel">이 구절은 어디일까요?</div><div class="memopts">' +
+        qf.opts.map(function (o, i) {
+          var cls = '';
+          if (MEM.ans) { if (o === qf.correct) cls = ' ok'; else if (o === MEM.pickedOpt) cls = ' no'; }
+          return '<button class="mopt' + cls + '" data-act="v12mem-opt" data-o="' + esc(o) + '"' + (MEM.ans ? ' disabled' : '') + '>' + esc(o) + '</button>';
+        }).join('') + '</div>';
+      if (MEM.ans) body += '<div class="sacts"><button class="btn primary" data-act="v12mem-next">다음 문제 →</button></div>';
+    }
+    return headBlock({ back: '#/notes', kicker: '스터디 · 암송', title: '🎯 ' + (MEM_GAMES[MEM.game] || ['', ''])[1], sub: '범위 ' + MEM.scope + ' · 레벨 ' + (V.games.level || 1) }) + head + body;
+  }
+
+  /* ---------- C12. 말씀카드 (canvas 이미지) ---------- */
+  var CARD = { tpl: 0, ratio: 0 };
+  var CARD_TPL = [
+    { name: '새벽', bg: ['#f8f3e9', '#e8dac4'], ink: '#2c2721', sub: '#7b6f61', accent: '#b58b52' },
+    { name: '밤', bg: ['#221d18', '#0d0b09'], ink: '#f3ead9', sub: '#b8a892', accent: '#d3ab77' },
+    { name: '바다', bg: ['#dde9f0', '#a8c4d6'], ink: '#1b2a35', sub: '#456070', accent: '#3e6b84' },
+    { name: '올리브', bg: ['#e9eedf', '#c4d1b0'], ink: '#232b1c', sub: '#4f6044', accent: '#5a7346' },
+    { name: '장미', bg: ['#f8eae5', '#e7c5b8'], ink: '#3a2520', sub: '#7c5b51', accent: '#a96552' },
+    { name: '쪽빛', bg: ['#252a42', '#11131f'], ink: '#eef0ff', sub: '#a4a9c8', accent: '#9aa4e0' }
+  ];
+  function cardWrap(ctx, text, maxW, fs) {
+    var lines = [], cur = '';
+    var words = String(text).split(/\s+/).filter(Boolean);
+    function pushCur() { if (cur) { lines.push(cur); cur = ''; } }
+    words.forEach(function (w) {
+      var test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width <= maxW) { cur = test; return; }
+      pushCur();
+      if (ctx.measureText(w).width <= maxW) { cur = w; return; }
+      /* 한 단어가 한 줄을 넘으면 글자 단위로 자른다 */
+      var part = '';
+      for (var i = 0; i < w.length; i++) {
+        if (ctx.measureText(part + w.charAt(i)).width > maxW) { lines.push(part); part = w.charAt(i); }
+        else part += w.charAt(i);
+      }
+      cur = part;
+    });
+    pushCur();
+    return lines;
+  }
+  function v12DrawCard(b, ch, v) {
+    var cv = document.getElementById('cardcv');
+    if (!cv) return;
+    var tpl = CARD_TPL[CARD.tpl] || CARD_TPL[0];
+    var W = 1080, H = CARD.ratio ? 1350 : 1080;
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, tpl.bg[0]); g.addColorStop(1, tpl.bg[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.strokeStyle = tpl.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 4;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+    ctx.globalAlpha = 0.22; ctx.fillStyle = tpl.accent; ctx.font = 'bold 220px Georgia, "Times New Roman", serif'; ctx.textAlign = 'left';
+    ctx.fillText('“', 76, 270);
+    ctx.restore();
+    var text = verseTextOf(b, ch, v);
+    var maxW = W - 230, fs = 60;
+    var font = '600 ' + fs + 'px "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", Georgia, serif';
+    ctx.font = font;
+    var lines = cardWrap(ctx, text, maxW, fs);
+    if (lines.length > 8) { fs = 48; font = '600 ' + fs + 'px "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", Georgia, serif'; ctx.font = font; lines = cardWrap(ctx, text, maxW, fs); }
+    if (lines.length > 12) { fs = 38; font = '600 ' + fs + 'px "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", Georgia, serif'; ctx.font = font; lines = cardWrap(ctx, text, maxW, fs); }
+    var lh = Math.round(fs * 1.62);
+    var blockH = lines.length * lh;
+    var refH = 120;
+    var startY = Math.round((H - blockH - refH) / 2 + fs * 0.8);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = tpl.ink; ctx.font = font;
+    lines.forEach(function (ln, i) { ctx.fillText(ln, W / 2, startY + i * lh); });
+    var refY = startY + blockH + 36;
+    ctx.fillStyle = tpl.accent; ctx.fillRect(W / 2 - 42, refY - 18, 84, 3);
+    ctx.fillStyle = tpl.ink; ctx.font = '600 34px "Noto Sans KR", system-ui, sans-serif';
+    ctx.fillText(b.name + ' ' + ch + ':' + v, W / 2, refY + 34);
+    ctx.fillStyle = tpl.sub; ctx.font = '400 24px system-ui, sans-serif';
+    ctx.fillText('개역한글판 · 바이블 컴패니언', W / 2, H - 84);
+  }
+  function v12CardView(bs, chs, vs) {
+    var b = byBook[bs];
+    var ch = Math.min(b ? b.ch : 1, Math.max(1, parseInt(chs, 10) || 1));
+    var v = Math.max(1, parseInt(vs, 10) || 1);
+    if (!b) return '<div class="empty">구절을 찾지 못했습니다.</div>';
+    if (!BB.done[b.id]) {
+      var atHash = location.hash;
+      AFTER.push(function () { loadBook(b).then(function () { if (location.hash === atHash) render({ keepScroll: true }); }, function () { }); });
+      return headBlock({ back: '#/bible/' + b.id + '/' + ch, kicker: '말씀카드', title: b.name + ' ' + ch + ':' + v }) + '<div class="skel"><span class="spin"></span> 본문을 불러오는 중…</div>';
+    }
+    var txt = verseTextOf(b, ch, v);
+    if (!txt) return headBlock({ back: '#/bible/' + b.id + '/' + ch, kicker: '말씀카드', title: b.name + ' ' + ch + ':' + v }) + '<div class="empty">이 절의 본문이 없습니다.</div>';
+    AFTER.push(function () { v12DrawCard(b, ch, v); });
+    var html = headBlock({ back: '#/bible/' + b.id + '/' + ch + '?v=' + v, kicker: '말씀카드', title: '🖼 ' + b.name + ' ' + ch + ':' + v, sub: '배경과 문구 템플릿으로 이미지를 만들어 저장·공유합니다' });
+    html += '<div class="cardprev"><canvas id="cardcv" aria-label="말씀카드 미리보기"></canvas></div>';
+    html += '<div class="slabel">배경 템플릿</div><div class="chips cardtpl">' + CARD_TPL.map(function (t, i) {
+      return '<button class="ctpl' + (CARD.tpl === i ? ' on' : '') + '" data-act="v12cardtpl" data-i="' + i + '" style="background:linear-gradient(140deg,' + t.bg[0] + ',' + t.bg[1] + '); color:' + t.ink + '">' + t.name + '</button>';
+    }).join('') + '</div>';
+    html += '<div class="slabel">크기</div><div class="seg cardratio"><button class="' + (!CARD.ratio ? 'on' : '') + '" data-act="v12cardratio" data-v="0">정사각 1080×1080</button><button class="' + (CARD.ratio ? 'on' : '') + '" data-act="v12cardratio" data-v="1">세로 1080×1350</button></div>';
+    html += '<div class="sacts"><button class="btn primary" data-act="v12cardsave">⬇ 이미지로 저장</button>' +
+      '<button class="btn" data-act="v12cardshare">📤 공유</button></div>';
+    html += '<div class="v12note">본문은 개역한글판(퍼블릭 도메인)을 그대로 넣습니다. 저장한 이미지는 이 기기 다운로드 폴더에 들어갑니다. 공유를 지원하지 않는 브라우저에서는 저장 버튼을 씁니다.</div>';
+    return html;
+  }
+  function cardFileName() {
+    var r2 = parseRoute();
+    var b = byBook[r2.parts[1]] || { id: 'verse' };
+    return 'verse-' + b.id + '-' + (r2.parts[2] || '1') + '-' + (r2.parts[3] || '1') + '.png';
+  }
+  function v12CardDownload() {
+    var cv = document.getElementById('cardcv');
+    if (!cv) { toast('카드를 먼저 불러와 주세요'); return; }
+    try {
+      var url = cv.toDataURL('image/png');
+      var link = document.createElement('a');
+      link.href = url; link.download = cardFileName();
+      document.body.appendChild(link); link.click(); link.remove();
+      toast('말씀카드를 저장했어요');
+    } catch (e) { toast('이미지를 만들지 못했습니다'); }
+  }
+  function v12CardShare() {
+    var cv = document.getElementById('cardcv');
+    if (!cv) return;
+    if (!navigator.share || !cv.toBlob) { toast('이 브라우저는 공유를 지원하지 않아 저장으로 대체합니다'); v12CardDownload(); return; }
+    cv.toBlob(function (blob) {
+      if (!blob) { v12CardDownload(); return; }
+      try {
+        var file = new File([blob], cardFileName(), { type: 'image/png' });
+        if (navigator.canShare && !navigator.canShare({ files: [file] })) { v12CardDownload(); return; }
+        navigator.share({ files: [file], title: '말씀카드', text: '바이블 컴패니언 · 개역한글판' }).catch(function () { });
+      } catch (e) { v12CardDownload(); }
+    }, 'image/png');
+  }
+
+  /* ---------- C13. 기록 텍스트 내보내기 · 불러오기 ---------- */
+  function v12ExportText() {
+    var L = [];
+    L.push('바이블 컴패니언 텍스트 백업');
+    L.push('내보낸 시각: ' + new Date().toISOString());
+    L.push('');
+    L.push('[북마크]');
+    S.bookmarks.forEach(function (b) {
+      var r = refInfo(b.ref);
+      L.push('- ' + b.ref + ' | ' + (r ? r.title : '') + ' | ' + (b.at || ''));
+    });
+    L.push('');
+    L.push('[형광펜]');
+    S.hl.forEach(function (h) {
+      var r = refInfo(h.ref);
+      L.push('- ' + h.ref + ' | ' + (h.c || '') + ' | ' + String(h.n || '').replace(/\|/g, '/') + ' | ' + (r ? r.title : '') + ' | ' + (h.at || '') + ' | ' + String(h.t || '').replace(/\s+/g, ' '));
+    });
+    L.push('');
+    L.push('[노트]');
+    S.notes.forEach(function (n) {
+      L.push('### ' + String(n.title || '제목 없음').replace(/\|/g, '/') + ' | ref=' + (n.ref || '') + ' | id=' + n.id + ' | created=' + (n.createdAt || '') + ' | updated=' + (n.updatedAt || ''));
+      L.push(String(n.body || '').replace(/\r/g, ''));
+      L.push('');
+    });
+    return L.join('\n');
+  }
+  function v12ImportText(txt) {
+    var lines = String(txt || '').replace(/\r/g, '').split('\n');
+    var sec = '', note = null, res = { bm: 0, hl: 0, nt: 0 };
+    function flushNote() {
+      if (!note) return;
+      var body = note.body.join('\n').replace(/\s+$/, '');
+      if (!note.title && !body) { note = null; return; }
+      var exists = S.notes.some(function (n) { return (note.id && n.id === note.id) || ((n.title || '') === (note.title || '') && (n.body || '') === body); });
+      if (!exists) {
+        var now = new Date().toISOString();
+        S.notes.push({ id: note.id || uid(), ref: note.ref || '', title: note.title || '제목 없음', body: body, createdAt: note.created || now, updatedAt: note.updated || now });
+        res.nt++;
+      }
+      note = null;
+    }
+    lines.forEach(function (ln) {
+      var m = ln.match(/^\[(북마크|형광펜|노트)\]\s*$/);
+      if (m) { flushNote(); sec = m[1]; return; }
+      if (sec === '북마크' && /^- /.test(ln)) {
+        var p = ln.slice(2).split(' | ');
+        var ref = (p[0] || '').trim();
+        if (ref && !isBm(ref)) { S.bookmarks.push({ ref: ref, at: p[2] || new Date().toISOString() }); res.bm++; }
+        return;
+      }
+      if (sec === '형광펜' && /^- /.test(ln)) {
+        var q = ln.slice(2).split(' | ');
+        var href = (q[0] || '').trim(), hc = (q[1] || '').trim(), hn = (q[2] || '').trim(), ht = (q[5] || '').trim();
+        if (href && hc && HL_COLORS[hc] && !hlOf(href)) {
+          S.hl.push({ ref: href, c: hc, n: hn, t: ht, at: q[4] || new Date().toISOString() });
+          res.hl++;
+        }
+        return;
+      }
+      if (sec === '노트') {
+        if (/^### /.test(ln)) {
+          flushNote();
+          var parts = ln.slice(4).split(' | ');
+          note = { title: parts[0] || '', ref: '', id: '', created: '', updated: '', body: [] };
+          for (var i = 1; i < parts.length; i++) {
+            var kv = parts[i].match(/^(\w+)=(.*)$/);
+            if (kv) { if (kv[1] === 'ref') note.ref = kv[2]; else if (kv[1] === 'id') note.id = kv[2]; else if (kv[1] === 'created') note.created = kv[2]; else if (kv[1] === 'updated') note.updated = kv[2]; }
+          }
+          return;
+        }
+        if (note) note.body.push(ln);
+      }
+    });
+    flushNote();
+    saveState();
+    return res;
+  }
+
+  /* ---------- C14. 펜슬 모드 (본문 위 손글씨) ---------- */
+  var PENK = VK + ':pen';
+  var PEN = { cur: null, color: '#' };
+  function pencilLoadAll() { try { var o = JSON.parse(localStorage.getItem(PENK) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function pencilSaveAll(o) { try { localStorage.setItem(PENK, JSON.stringify(o)); return true; } catch (e) { return false; } }
+  function pencilRowHtml() {
+    if (!V.pencil) return '';
+    return '<div class="pencilrow" id="pencilrow"><span class="pencilbl">✏️ 펜 모드 — 본문 위에 손으로 씁니다(스크롤은 끄고 사용). 다시 누르면 지워집니다.</span>' +
+      '<button class="rbtn small" data-act="v12penclear">모두 지우기</button></div>';
+  }
+  function v12PencilInit(b, ch) {
+    var art = document.getElementById('chapbody');
+    if (!art) return;
+    var old = document.getElementById('penc');
+    if (old) old.remove();
+    if (!V.pencil) return;
+    if (!art.style.position) art.style.position = 'relative';
+    var cv = document.createElement('canvas');
+    cv.id = 'penc'; cv.className = 'penc';
+    cv.width = art.offsetWidth; cv.height = Math.max(art.offsetHeight, art.scrollHeight);
+    art.appendChild(cv);
+    var all = pencilLoadAll();
+    var strokes = (all[b.id + ':' + ch] || []).map(function (st) { return st.slice(); });
+    function redraw() {
+      var ctx = cv.getContext('2d'); if (!ctx) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.strokeStyle = '#b0452f'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      strokes.forEach(function (st) {
+        if (st.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(st[0][0] * cv.width, st[0][1] * cv.height);
+        for (var i = 1; i < st.length; i++) ctx.lineTo(st[i][0] * cv.width, st[i][1] * cv.height);
+        ctx.stroke();
+      });
+    }
+    redraw();
+    var drawing = false;
+    function pos(e) {
+      var r = cv.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      return [Math.round(Math.max(0, Math.min(1, px)) * 1000) / 1000, Math.round(Math.max(0, Math.min(1, py)) * 1000) / 1000];
+    }
+    function commit() {
+      var all2 = pencilLoadAll();
+      var s2 = JSON.stringify(strokes);
+      if (s2.length > 300000) { toast('이 장의 펜 기록이 너무 많아 저장하지 못했습니다'); return; }
+      all2[b.id + ':' + ch] = strokes;
+      if (!pencilSaveAll(all2)) toast('펜 기록을 저장하지 못했습니다');
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      drawing = true;
+      PEN.cur = [pos(e)];
+      strokes.push(PEN.cur);
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+      redraw();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing || !PEN.cur) return;
+      e.preventDefault();
+      PEN.cur.push(pos(e));
+      redraw();
+    });
+    function endStroke(e) {
+      if (!drawing) return;
+      drawing = false;
+      if (PEN.cur && PEN.cur.length < 2) { strokes.pop(); }
+      PEN.cur = null;
+      commit();
+      redraw();
+    }
+    cv.addEventListener('pointerup', endStroke);
+    cv.addEventListener('pointercancel', endStroke);
+    cv.addEventListener('pointerleave', function (e) { if (drawing) endStroke(e); });
+  }
+
+  function v12AboutHtml() {
+    return '<h3>7. 스터디 성경 자료(v12)와 라이선스</h3>' +
+      '<p class="block"><b>역본 병렬·원어 인터리널</b>: 영어 본문은 킹제임스역(KJV, 1769, 공개 도메인)이며 스트롱 번호 태깅을 단어별로 표시합니다. 스트롱 사전 정의는 Strong\'s Exhaustive Concordance(1890/1894, 공개 도메인)의 영어 원문을 그대로 씁니다(한국어 글로스가 없는 항목은 영어 정의만 표시). 기존 원어 사전 109단어는 스트롱 번호와 연결했습니다.</p>' +
+      '<p class="block"><b>성경 사전</b>: 이스턴 성경사전(Easton, 1897)과 스미스 성경사전(Smith, 1863) — 둘 다 공개 도메인이며 CCEL(Christian Classics Ethereal Library) 전자문을 표제어·정의로 정리해 합쳤습니다(5,835 표제어). 정의는 영어 원문입니다.</p>' +
+      '<p class="block"><b>공관복음 대조</b>: A. T. Robertson, 『A Harmony of the Gospels for Students of the Life of Christ』(Harper &amp; Brothers, 1922; Project Gutenberg #36264) — 공개 도메인. 단락 184개의 번호·제목과 복음서별 본문 범위를 이 하모니의 목차·본문 대조표에서 그대로 가져왔고, 본문은 개역한글판을 씁니다. 저작권이 있는 현대 하모니 배열은 쓰지 않았습니다.</p>' +
+      '<p class="block"><b>통독 플랜</b>: 로버트 머리 맥체인(R. M. M\'Cheyne)의 1842년 일정표(공개 도메인)를 장 단위로 옮겼습니다. 그 밖의 코스(역사순·모세오경·역사서·대소선지서·바울·일반서신 등)는 개역한글 66권의 장 목록을 앱이 계산한 것입니다. 역사순 배열은 사건 순서에 따른 대략적 배열이며 시편은 한 구간에 모았습니다.</p>' +
+      '<p class="block"><b>배경 자료</b>: 연대기 타임라인·절기표·예수님 족보·신구약 중간기 400년은 레위기 23장, 신명기 16장, 마태복음 1:1-17, 누가복음 3:23-38 등 성경 본문(개역한글판)을 1차 근거로 정리했습니다. 연대는 성경 수치에 근거한 전통 연대와 학계 추정을 함께 적었고, 학계 견해가 갈리는 곳은 본문에 밝혔습니다. 요세푸스·마카비서 같은 성경 외 문헌은 역사 배경으로만 언급하며 정경처럼 다루지 않습니다.</p>' +
+      '<p class="block"><b>암송 게임·말씀카드</b>: 문제 풀과 카드 본문은 모두 개역한글판(공개 도메인)이며, 카드에 “개역한글판 · 바이블 컴패니언” 출처를 넣습니다.</p>' +
+      '<p class="block"><b>넣지 않은 것</b>: 개역개정·새번역 등 저작권이 있는 역본, 사도교부·외경·위경, 출처가 확인되지 않은 블로그 자료는 담지 않았습니다. 사용자가 자기 소유의 역본 파일을 “내 역본 파일 불러오기”로 넣는 경우에만 그 파일이 이 기기의 브라우저 저장소(IndexedDB)에 저장되어 개역한글과 병렬로 보입니다(서버로 보내지 않음).</p>';
+  }
+
+  /* ---------- v12.2 동작 처리 ---------- */
+  document.addEventListener('click', function (e) {
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var a = act.getAttribute('data-act');
+    if (!a) return;
+    if (a === 'v12hmall') { HM_ALL = act.getAttribute('data-v') === '1'; render({ keepScroll: true }); return; }
+    /* 암송 게임 */
+    if (a === 'v12mem-scope') { MEM.scope = act.getAttribute('data-s') || 'all'; render({ keepScroll: true }); return; }
+    if (a === 'v12mem-start') {
+      MEM.game = act.getAttribute('data-g') || 'blank'; MEM.view = 'play'; MEM.qn = 0; MEM.score = 0; MEM.correct = 0;
+      MEM.level = (V.games && V.games.level) || 1; MEM.cur = null; MEM.cur2 = null;
+      memNewQ(); render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-quit') { MEM.view = 'hub'; render({ keepScroll: true }); return; }
+    if (a === 'v12mem-word') {
+      var q = MEM.q; if (!q || MEM.ans) return;
+      var w = act.getAttribute('data-w');
+      var slot = q.filled.indexOf(null);
+      if (slot < 0) return;
+      q.filled[slot] = w; render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-blank') {
+      var qb = MEM.q; if (!qb || MEM.ans) return;
+      qb.filled[parseInt(act.getAttribute('data-i'), 10) || 0] = null;
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-pick') {
+      var qo = MEM.q; if (!qo || MEM.ans) return;
+      qo.picked.push(parseInt(act.getAttribute('data-i'), 10) || 0);
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-unpick') {
+      var qu = MEM.q; if (!qu || MEM.ans) return;
+      qu.picked.splice(parseInt(act.getAttribute('data-j'), 10) || 0, 1);
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-opt') {
+      if (!MEM.q || MEM.ans) return;
+      var opt = act.getAttribute('data-o');
+      MEM.pickedOpt = opt;
+      MEM.ans = true;
+      if (opt === MEM.q.correct) { MEM.correct++; MEM.score += 10 + (MEM.level || 1) * 5; }
+      else MEM.wrong = true;
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-check') {
+      var qc = MEM.q; if (!qc || MEM.ans) return;
+      var ok = false;
+      if (MEM.game === 'blank') ok = qc.filled.every(function (f, i) { return f === qc.ans[i]; });
+      else if (MEM.game === 'order') ok = qc.picked.map(function (pi) { return qc.pool[pi]; }).join(' ') === qc.orig.join(' ');
+      MEM.ans = true;
+      if (ok) { MEM.wrong = false; MEM.correct++; MEM.score += 10 + (MEM.level || 1) * 5; } else MEM.wrong = true;
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12mem-next') {
+      if (MEM.qn + 1 >= MEM.total) { memFinish(); render({ keepScroll: true }); return; }
+      MEM.qn++; memNewQ(); render({ keepScroll: true });
+      return;
+    }
+    /* 말씀카드 */
+    if (a === 'v12card') {
+      var cb = act.getAttribute('data-b'), cc = act.getAttribute('data-ch'), cv = act.getAttribute('data-v');
+      var dest = '#/card/' + cb + '/' + cc + '/' + cv;
+      if (SHEET_OPEN) { closeSheet(true); setTimeout(function () { goTo(dest); }, 240); } else goTo(dest);
+      return;
+    }
+    if (a === 'v12cardtpl') { CARD.tpl = parseInt(act.getAttribute('data-i'), 10) || 0; render({ keepScroll: true }); return; }
+    if (a === 'v12cardratio') { CARD.ratio = act.getAttribute('data-v') === '1' ? 1 : 0; render({ keepScroll: true }); return; }
+    if (a === 'v12cardsave') { v12CardDownload(); return; }
+    if (a === 'v12cardshare') { v12CardShare(); return; }
+    /* 텍스트 백업 */
+    if (a === 'v12exporttxt') {
+      var blob = new Blob([v12ExportText()], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob), link = document.createElement('a');
+      var d = new Date();
+      var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      link.href = url; link.download = 'bible-companion-' + stamp + '.txt';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+      toast('텍스트 백업 파일을 내려받았어요');
+      return;
+    }
+    if (a === 'v12importtxt') { var tf = document.getElementById('impTxt'); if (tf) tf.click(); return; }
+    /* 펜슬 */
+    if (a === 'v12pencil') {
+      V.pencil = !V.pencil; saveV();
+      render({ keepScroll: true });
+      toast(V.pencil ? '펜 모드 — 본문 위에 손으로 씁니다' : '펜 모드를 껐어요');
+      return;
+    }
+    if (a === 'v12penclear') {
+      var pc = v12CurChapter(); if (!pc) return;
+      var allp = pencilLoadAll(); delete allp[pc.b.id + ':' + pc.ch]; pencilSaveAll(allp);
+      v12PencilInit(pc.b, pc.ch);
+      toast('이 장의 펜 기록을 지웠어요');
+      return;
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'impTxt') {
+      var f = e.target.files && e.target.files[0];
+      if (f) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var r = v12ImportText(String(rd.result || ''));
+            toast('텍스트에서 가져왔어요 · ' + (r.bm + r.hl + r.nt ? '책갈피 ' + r.bm + ' · 형광펜 ' + r.hl + ' · 노트 ' + r.nt : '새로 더한 항목 없음'));
+            render({ keepScroll: true });
+          } catch (err) { toast('텍스트 파일을 읽을 수 없습니다'); }
+        };
+        rd.readAsText(f);
+      }
+      e.target.value = '';
     }
   });
 
