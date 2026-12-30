@@ -1126,21 +1126,21 @@ body.tpl-text .qbar{top:calc(env(safe-area-inset-top) + 98px);}
 .atlaswrap .lake{fill:#cfe2ec; stroke:#8fb4c9; stroke-width:6;}
 .atlaswrap .rr{fill:none; stroke-width:26; stroke-linecap:round; stroke-linejoin:round; opacity:.92;}
 .atlaswrap .rstep{stroke:var(--surface); stroke-width:12;}
-.atlaswrap .pl circle{fill:#8a5a2b; stroke:#fffdf8; stroke-width:8; cursor:pointer;}
-.atlaswrap .pl text{font-size:44px; font-weight:700; fill:#3b2c1b; paint-order:stroke; stroke:#fffdf8; stroke-width:14px; stroke-linejoin:round; pointer-events:none;}
+.atlaswrap .pl circle{fill:#8a5a2b; stroke:#fffdf8; cursor:pointer;}
+.atlaswrap .pl text{font-size:var(--lbl,44px); font-weight:700; fill:#3b2c1b; paint-order:stroke; stroke:#fffdf8; stroke-width:.3em; stroke-linejoin:round; pointer-events:none;}
 .atlaswrap .pl.major circle{fill:#7a3b1e;}
 .atlaswrap .pl text{display:none;}
 .atlaswrap .pl.top text{display:inline;}
 .atlaswrap.zoomed .pl.mid text{display:inline;}
-.atlaswrap.deep .pl text{display:inline;}
+.atlaswrap.deep .pl.mid text,.atlaswrap.deep .pl.major text,.atlaswrap.deep .pl.top text{display:inline;}
 .atlaswrap .pl.sel text{display:inline;}
 .atlaswrap .pl.sel circle{fill:#c0392b; stroke:#fff; stroke-width:16;}
-.atlaswrap .pl.sel text{font-size:54px; fill:#8c1d12; display:inline;}
+.atlaswrap .pl.sel text{font-size:calc(var(--lbl,44px) * 1.2); fill:#8c1d12; display:inline;}
 .atlaswrap .pl.est circle{fill:#a87b45;}
 .atlaswrap .pl.cur circle{fill:#1f6fb2; stroke:#fff; stroke-width:20;}
 .atlaswrap .pl.dim{opacity:.25;}
-.atlaswrap .rstnum{font-size:40px; font-weight:800; fill:#fff; text-anchor:middle; pointer-events:none;}
-.atlaswrap .pl.cur text{font-size:54px;}
+.atlaswrap .rstnum{font-size:calc(var(--lbl,44px) * 0.9); font-weight:800; fill:#fff; text-anchor:middle; pointer-events:none;}
+.atlaswrap .pl.cur text{font-size:calc(var(--lbl,44px) * 1.2);}
 /* 지도 모드 */
 .atlaswrap.mode-terrain{background:linear-gradient(#bcd8e8,#9cc0d6);}
 .atlaswrap.mode-terrain .sea{fill:url(#terrsea);}
@@ -1280,3 +1280,35 @@ body.dock-on.tpl-text main#view{padding-bottom:calc(44vh + 30px) !important;}
 .ilc .ilm{font-size:8.5px; color:var(--faint); line-height:1.2; letter-spacing:.01em;}
 .ilc .ilm b{color:var(--accent); font-weight:700;}
 .ilmode{margin:2px 0 6px; font-size:10.5px; color:var(--muted);}
+
+
+/* ================= v13.1 — PLAY X 현대 한국어 병렬 · 원어 형태론 · 전체 지명 색인 ================= */
+.pxnote{margin-bottom:6px;}
+.pxline{display:block;}
+.pxline .kjvtag{color:var(--accent); border-color:var(--accent); font-weight:800;}
+.reader.par-vert .pxline{padding-top:2px;}
+.reader.par-vert .pxline + .kjvline{padding-top:0;}
+/* 형태론 */
+.mline{display:flex; flex-wrap:wrap; gap:5px; padding:5px 4px 3px 29px;}
+.mtok{display:inline-flex; flex-direction:column; align-items:center; gap:1px; padding:4px 6px 3px; border-radius:9px;
+  border:1px solid var(--line); background:var(--surface2); max-width:150px; text-align:center;}
+.mtok.he{background:linear-gradient(180deg, #fbf5e6, var(--surface2));}
+.mtok.gr{background:linear-gradient(180deg, #eef3f8, var(--surface2));}
+.msurf{font-family:"Times New Roman","Noto Serif Hebrew","Palatino Linotype",Georgia,serif; font-size:17px; font-weight:700; line-height:1.25; color:var(--accent);}
+.mtok.gr .msurf{font-size:16px; color:#2f5a8a;}
+.mtr{font-style:italic; font-size:10px; color:var(--muted); line-height:1.2; font-family:Georgia,serif;}
+.mgl{font-style:normal; font-size:10px; color:var(--text); line-height:1.3; max-width:140px;}
+.mstr{font-size:8.5px; font-weight:800; color:var(--accent); background:var(--soft); border-radius:5px; padding:0 4px; line-height:1.5; white-space:nowrap; max-width:146px; overflow:hidden; text-overflow:ellipsis;}
+.mgr{font-size:8.5px; font-weight:700; color:var(--faint); line-height:1.3; font-family:ui-monospace,Menlo,monospace;}
+.mgrk{font-family:system-ui,sans-serif; font-weight:600; color:var(--muted); font-size:8.5px; line-height:1.3; display:inline-block; margin-top:1px; word-break:keep-all;}
+.ilmorph{margin-top:10px; padding-top:8px; border-top:1px dashed var(--line);}
+.ilmorph .mline{padding-left:0; gap:7px;}
+.ilmorph .mtok{max-width:180px;}
+.mnote{margin-bottom:6px;}
+body.quietread .mline{display:none;}
+/* 전체 지명 색인 (OpenBible 1,244곳) */
+.atlaswrap #atlasAll circle{fill:#5f8a55; stroke:#fffdf8; cursor:pointer; opacity:.85;}
+.atlaswrap #atlasAll .sel circle{fill:#c0392b; stroke:#fff;}
+.atlaswrap:not(.deep) #atlasAll{display:none;}
+.atlaswrap.mode-mono #atlasAll circle{fill:#777; stroke:#fff;}
+.atlaswrap .plxnote{font-size:10px; color:var(--faint); margin-top:2px;}
