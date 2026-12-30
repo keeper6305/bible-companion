@@ -36,7 +36,9 @@
       'data/c7.js', 'data/c8.js', 'data/c9.js', 'data/c10.js', 'data/c11.js', 'data/c12.js'],
     v12bg: ['data/v12bg.js'],
     v12harm: ['data/harmony.js'],
-    v12quiz: ['data/quiz.js']
+    v12quiz: ['data/quiz.js'],
+    v13atlas: ['data/atlas.js'],
+    v13ko: ['data/strongs_ko.js']
   };
   var LAZY_AT = {}, LAZY_P = {};
   function lazyOne(src) {
@@ -1512,7 +1514,7 @@
       return '<button class="tag" data-go="#/search?q=' + encodeURIComponent(t) + '">#' + esc(t) + '</button>';
     }).join('');
 
-    return '' +
+    return v13HubHtml() +
       '<section class="hero">' +
         '<p class="date">' + esc(fmtDate()) + '</p>' +
         '<h1>오늘, 어디쯤 계십니까</h1>' +
@@ -1714,6 +1716,7 @@
 
     return '<section class="hero" style="padding-bottom:8px"><h1>원어 탐구</h1>' +
       '<p class="lead">번역으로는 다 담기지 않는 히브리어·헬라어 단어들의 결을 살펴봅니다.</p></section>' +
+      v13WordTopHtml() +
       v12WordLinksHtml() +
       '<div class="search"><span class="ic">🔍</span><input id="lq" type="search" autocomplete="off" placeholder="단어 검색 (예: 헤세드, 은혜)" value="' + esc(st.q) + '"></div>' +
       '<div class="chips">' + ['전체', '히브리어', '헬라어'].map(function (l) {
@@ -1874,7 +1877,11 @@
       '<button class="rbtn' + (V.par && V.par !== 'off' ? ' on' : '') + '" data-act="v12par">🌍 ' + parTxt + '</button>' +
       '<button class="rbtn' + (V.paint ? ' on' : '') + '" data-act="v12paint">🖍 칠하기</button>' +
       '<button class="rbtn' + (V.pencil ? ' on' : '') + '" data-act="v12pencil">✏️ 펜</button>' +
-      '</div>' + paintColorRow() + pencilRowHtml() + ttsBarHtml(b, ch);
+      '<button class="rbtn' + (V.inter ? ' on' : '') + '" data-act="v13inter">🔤 원어</button>' +
+      '<button class="rbtn' + (V.xrefOn ? ' on' : '') + '" data-act="v13xref">🔗 관주</button>' +
+      '<button class="rbtn' + (V.dock ? ' on' : '') + '" data-act="v13dock">📱 분할</button>' +
+      '<button class="rbtn v13lay" data-act="v13layout">' + ({ 1: '▥ 1단', 2: '▥ 2단', 3: '▥ 3단' }[V.layout] || '▥ 1단') + '</button>' +
+      '</div>' + paintColorRow() + v13PencilRow() + ttsBarHtml(b, ch);
   }
 
   /* 하단 고정 읽기 바 (v6.0) — 긴 장을 스크롤하는 중에도 읽음 표시·다음 장이 손 닿는 곳에 */
@@ -2494,7 +2501,8 @@
       '<p class="block">성경 탭에서 어느 책을 열든 <b>시대·저자·기록 목적·핵심 신학·전체 구조</b>를 담은 책 개관을 먼저 읽을 수 있습니다. 각 장을 열면 그 장의 <b>주요 내용·시대·지리·문화 배경·읽기 포인트</b>가 본문 위에 표시됩니다. 66권 1,189장 전부를 정통 개론·주석의 합의된 내용으로 정리했고, 연대나 저자처럼 학계가 갈리는 지점은 ‘해석 주의’로 밝혔습니다.</p>' +
       '<p class="block">본문에서 절을 누르면 <b>원어 시트</b>가 열립니다. 그 절의 핵심 히브리어·헬라어 표기와 음역, 원래 뜻, 문맥 속 의미, 단어별 뜻과 성경 내 용례를 볼 수 있습니다. 원어 뜻은 BDB·HALOT·BDAG·TDNT와 표준 주석의 어휘 논의를 따랐으며, 원어가 직접 매핑된 절이 아닌 경우에는 그 책과 장의 핵심 원어를 함께 보여 줍니다.</p>' +
       v12AboutHtml() +
-      '<h3>8. 데이터와 개인정보</h3>' +
+      v13AboutHtml() +
+      '<h3>9. 데이터와 개인정보</h3>' +
       '<p class="block">북마크·형광펜·묵상 노트와 통독 기록(읽은 장·연속 읽기)은 서버로 보내지 않고 이 기기의 브라우저 저장소에만 저장됩니다. 백업 파일도 사용자가 직접 내려받을 때만 만들어집니다. 앱은 로그인도, 광고도, 추적도 사용하지 않습니다.</p>' +
       '<p class="small" style="margin-top:18px">바이블 컴패니언 · 말씀·배경·인물 묵상 · 오프라인 사용 가능(PWA)</p>' +
       '</section>';
@@ -2527,7 +2535,7 @@
   }
 
   function setNav(tab) {
-    Array.prototype.forEach.call(document.querySelectorAll('#tabs .nb'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs .nb, #tplnav .nb'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === tab);
     });
   }
@@ -2593,6 +2601,7 @@
     }
 
     view.innerHTML = html;
+    v13OnRender(p);
     document.body.classList.toggle('has-rdbar', !!view.querySelector('.rdbar'));
     document.body.classList.toggle('quietread', !!(V.quiet && p[0] === 'bible' && p[1] && byBook[p[1]] && p[2]));
     syncBarHeight();
@@ -2623,7 +2632,7 @@
   function isRootRoute(h) {
     var p = String(h || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (!p.length) return true;
-    if (p.length === 1) return ['home', 'bible', 'bg', 'word', 'per', 'notes', 'strong', 'dict', 'chrono', 'feast', 'genealogy', 'intertest', 'harmony', 'memory', 'card'].indexOf(p[0]) >= 0;
+    if (p.length === 1) return ['home', 'bible', 'bg', 'word', 'per', 'notes', 'strong', 'dict', 'chrono', 'feast', 'genealogy', 'intertest', 'harmony', 'memory', 'card', 'atlas', 'mindmap', 'interlinear'].indexOf(p[0]) >= 0;
     return false;
   }
   function parentRoute(h) {
@@ -3294,7 +3303,9 @@
   function blankV12() {
     return {
       ttsRate: 1, ttsPos: null, paint: false, paintColor: 'y', quiet: false, par: 'off',
-      own: null, games: { best: 0, level: 1, plays: 0 }, custom: null, dictL: 'A', mem: null
+      own: null, games: { best: 0, level: 1, plays: 0 }, custom: null, dictL: 'A', mem: null,
+      tpl: 'std', inter: false, xrefOn: false, layout: 1, sync: true, dock: false,
+      dockTab: 'xref', auxTab: 'bg', penC: 'r', penW: 2, penTool: 'pen'
     };
   }
   var V = (function () {
@@ -3311,6 +3322,10 @@
           v.games = (o.games && typeof o.games === 'object') ? o.games : v.games;
           v.custom = (o.custom && o.custom.books && o.custom.books.length) ? o.custom : null;
           v.mem = (o.mem && typeof o.mem === 'object') ? o.mem : null;
+          ['tpl', 'dockTab', 'auxTab', 'penC', 'penTool'].forEach(function (k) { if (typeof o[k] === 'string') v[k] = o[k]; });
+          ['inter', 'xrefOn', 'sync', 'dock'].forEach(function (k) { if (typeof o[k] === 'boolean') v[k] = o[k]; });
+          if (o.layout === 1 || o.layout === 2 || o.layout === 3) v.layout = o.layout;
+          if (o.penW === 1 || o.penW === 2 || o.penW === 3) v.penW = o.penW;
         }
       }
     } catch (e) { /* silent */ }
@@ -3761,8 +3776,8 @@
     if (V.quiet && vh && !vh.querySelector('#qbar')) {
       vh.insertAdjacentHTML('afterbegin', quietBarHtml());
     }
-    if (V.pencil) v12PencilInit(b, ch);
     ttsChrome();
+    v13ChapterRendered(b, ch);
   }
 
   /* 조용한 읽기 중 떠 있는 나가기 막대 */
@@ -3953,6 +3968,7 @@
       '<div class="strlemma serif">' + esc(e.lemma) + '</div>' +
       '<div class="strxl">' + esc(e.xlit) + (e.pron ? ' · [ ' + esc(e.pron) + ' ]' : '') + '</div>' +
       '</div>' +
+      v13StrongKoHtml(k, e) +
       '<div class="sec-h">정의 (Strong\'s 원문 · 영어)</div>' +
       '<p class="block strdesc">' + esc(e.desc) + '</p>' +
       '<div class="v12note">정의는 <b>Strong\'s Exhaustive Concordance</b>(1890/1894, 공개 도메인)의 <b>영어 원문</b>입니다. 이 데이터에는 한국어 글로스가 없어 영어 정의를 그대로 보여 줍니다.</div>' +
@@ -3984,6 +4000,7 @@
         if ((e.num + e.lemma + e.xlit + ' ' + e.desc).toLowerCase().indexOf(q.toLowerCase().replace(/[^a-z0-9가-힣]/g, '')) >= 0) return true;
         if (qq && (e.num.toLowerCase() === 'h' + qq || e.num.toLowerCase() === 'g' + qq || e.num.toLowerCase() === qq)) return true;
         if (e.desc.toLowerCase().indexOf(q.toLowerCase()) >= 0) return true;
+        if (v13KoGloss(e.num, e.lemma).indexOf(q) >= 0) return true;
         return false;
       });
     }
@@ -4002,13 +4019,14 @@
     return html;
   }
   function v12StrongList() {
+    if (!BC.strongsKo) v13EnsureKo().then(function () { if (parseRoute().parts[0] === 'strong') render({ keepScroll: true }); }, function () { });
     if (!STR.all) {
       strongLoadAll().then(function () { render({ keepScroll: true }); }, function () { });
       return headBlock({ back: '#/word', kicker: '원어 · 스트롱 사전', title: '스트롱 사전', sub: '히브리어·헬라어 14,298 항목 (Strong\'s 1890/1894, 공개 도메인)' }) +
         '<div class="skel"><span class="spin"></span> 스트롱 사전을 불러오는 중… (처음 한 번만 · 2.3MB)</div>';
     }
     return headBlock({ back: '#/word', kicker: '원어 · 스트롱 사전', title: '스트롱 사전', sub: '히브리어·헬라어 14,298 항목 · 정의는 영어 원문(Strong\'s, 공개 도메인)' }) +
-      '<div class="search"><span class="ic">🔍</span><input id="strq" type="search" inputmode="search" autocomplete="off" placeholder="번호나 영어 단어 검색 (예: H2617, grace, love)" value="' + esc(STRQ) + '"></div>' +
+      '<div class="search"><span class="ic">🔍</span><input id="strq" type="search" inputmode="search" autocomplete="off" placeholder="번호·영어·한국어 뜻 검색 (예: H2617, grace, 은혜)" value="' + esc(STRQ) + '"></div>' +
       '<div id="strlist">' + strongListHtml() + '</div>';
   }
   function v12StrongView(num) {
@@ -4174,7 +4192,9 @@
     ];
     return '<h2 class="sec">배경 자료 심화</h2><div class="bgxgrid">' + cards.map(function (c) {
       return '<button class="bgx" data-go="#/' + c[0] + '"><span class="e">' + c[1] + '</span><b>' + c[2] + '</b><span class="s">' + c[3] + '</span></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      '<h2 class="sec">성경 지리 · 지도</h2><div class="bgxgrid"><button class="bgx" data-go="#/atlas"><span class="e">🗺</span><b>성경지도 아틀라스</b><span class="s">지명 91곳 · 여정 7개 따라가기 · 사전 연동</span></button>' +
+      '<button class="bgx" data-go="#/mindmap"><span class="e">🧠</span><b>마인드맵</b><span class="s">주제 정리 · 템플릿 3개 · PNG 내보내기</span></button></div>';
   }
   function v12BgNav(cur) {
     var tabs = [['chrono', '⏳ 연대기'], ['feast', '🕎 절기표'], ['genealogy', '🌳 족보'], ['intertest', '📜 중간기 400년']];
@@ -4298,10 +4318,14 @@
   /* ---------- v12.1 동작 처리 ---------- */
   function v12BibleLinksHtml() {
     return '<div class="v12linkrow"><button class="rbtn" data-go="#/harmony">📊 공관복음 대조</button>' +
-      '<button class="rbtn" data-go="#/memory">🎯 암송 게임</button></div>';
+      '<button class="rbtn" data-go="#/memory">🎯 암송 게임</button>' +
+      '<button class="rbtn" data-go="#/atlas">🗺 성경 지도</button>' +
+      '<button class="rbtn" data-go="#/interlinear">🔤 인터리니어</button>' +
+      '<button class="rbtn" data-go="#/mindmap">🧠 마인드맵</button></div>';
   }
   function v12WordLinksHtml() {
-    return '<div class="v12linkrow"><button class="rbtn" data-go="#/strong">📚 스트롱 사전 · 히브리어·헬라어 14,298 항목</button></div>';
+    return '<div class="v12linkrow"><button class="rbtn" data-go="#/strong">📚 스트롱 사전 · 히브리어·헬라어 14,298 항목</button>' +
+      '<button class="rbtn" data-go="#/interlinear">🔤 원어 인터리니어</button></div>';
   }
   function v12Route(p, q) {
     if (!p.length) return null;
@@ -4312,6 +4336,9 @@
     if (k === 'feast') return { html: v12BgView('feast'), tab: 'bg', detail: true };
     if (k === 'genealogy') return { html: v12BgView('genealogy'), tab: 'bg', detail: true };
     if (k === 'intertest') return { html: v12BgView('intertest'), tab: 'bg', detail: true };
+    if (k === 'atlas') return { html: v13AtlasView(), tab: 'bg', detail: true };
+    if (k === 'mindmap') return { html: v13MindmapView(), tab: 'notes', detail: false };
+    if (k === 'interlinear') return { html: v13InterlinearView(), tab: 'word', detail: true };
     if (typeof v12RouteC === 'function') { var rc = v12RouteC(p, q); if (rc) return rc; }
     return null;
   }
@@ -5061,6 +5088,1455 @@
       e.target.value = '';
     }
   });
+
+
+  /* ======================================================================
+     v13.0 — 스터디 성경 워크벤치: 홈 허브·템플릿 전환·성경지도 아틀라스·원어 인터리니어
+     · 관주·스플릿뷰/다단 워크벤치·다색 펜/레이저·마인드맵
+     ====================================================================== */
+  var V13K = QA_MODE ? 'bc.v13.v1:qa' : 'bc.v13.v1';
+  var MMK = V13K + ':mm';
+  /* V 기본값 보정 (v12 저장값에는 없는 새 필드) */
+  (function () {
+    if (V.tpl !== 'text') V.tpl = 'std';
+    ['inter', 'xrefOn', 'dock'].forEach(function (k) { V[k] = !!V[k]; });
+    if (V.sync === undefined) V.sync = true;
+    V.layout = (V.layout === 2 || V.layout === 3) ? V.layout : 1;
+    if (['k', 'r', 'b', 'y'].indexOf(V.penC) < 0) V.penC = 'r';
+    if ([1, 2, 3].indexOf(V.penW) < 0) V.penW = 2;
+    if (['pen', 'eraser', 'laser'].indexOf(V.penTool) < 0) V.penTool = 'pen';
+    if (['bg', 'word', 'xref', 'note', 'dict', 'map'].indexOf(V.auxTab) < 0) V.auxTab = 'bg';
+    if (['word', 'map', 'xref', 'note', 'dict'].indexOf(V.dockTab) < 0) V.dockTab = 'xref';
+  })();
+  var V13_PENDING = { tts: 0 };
+
+  /* ---------- 레이지 그룹 편의 ---------- */
+  function v13Ensure(g) {
+    if (LAZY_AT[g]) return Promise.resolve();
+    needGroup(g).then(function () { render({ keepScroll: true }); }, function () { });
+    return null;
+  }
+  function v13CurIs(bid, ch) {
+    var r = parseRoute();
+    return r.parts[0] === 'bible' && r.parts[1] === bid && (parseInt(r.parts[2], 10) || 1) === ch;
+  }
+  function v13Wide() { return window.matchMedia ? window.matchMedia('(min-width:900px)').matches : window.innerWidth >= 900; }
+  function v13Download(blob, name) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
+  }
+  function v13Stamp() {
+    var d = new Date();
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+  }
+  function v13ShortEn(desc) {
+    var s = String(desc || '');
+    var i = s.lastIndexOf(':--'); if (i >= 0) s = s.slice(i + 3);
+    s = s.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').split(';')[0].split(',')[0].replace(/\s+/g, ' ').trim();
+    return s.length > 24 ? s.slice(0, 24) + '…' : s;
+  }
+  function v13NormGr(s) {
+    try {
+      s = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    } catch (e) { s = String(s || ''); }
+    return s.replace(/ς/g, 'σ').toLowerCase().replace(/[^a-z\u03b1-\u03c9]/g, '');
+  }
+
+  /* ---------- v13.0 템플릿: 기본 ↔ 본문 중심 ---------- */
+  function v13ApplyTpl() {
+    var txt = V.tpl === 'text';
+    document.body.classList.toggle('tpl-text', txt);
+    var b = document.getElementById('tplBtn');
+    if (b) {
+      b.textContent = txt ? '📐 본문' : '📐 기본';
+      b.classList.toggle('on', txt);
+      b.setAttribute('aria-pressed', txt ? 'true' : 'false');
+      b.title = txt ? '본문 중심 템플릿 (누르면 기본으로)' : '기본 템플릿 (누르면 본문 중심으로)';
+    }
+  }
+  function v13SetTpl(t) {
+    V.tpl = t === 'text' ? 'text' : 'std';
+    saveV(); v13ApplyTpl();
+    render({ keepScroll: true });
+    toast(V.tpl === 'text' ? '본문 중심 템플릿 — 메뉴가 위로, 본문이 커집니다' : '기본 템플릿');
+  }
+
+  /* ---------- v13.0 홈 스터디 런처 허브 ---------- */
+  function v13LastChapter() {
+    if (S.last && byBook[S.last.b]) return { b: S.last.b, ch: Math.min(byBook[S.last.b].ch, Math.max(1, S.last.ch || 1)) };
+    return null;
+  }
+  function v13HubHtml() {
+    var t = [
+      ['read', '📖', '이어 읽기', 1],
+      ['tts', '🔊', '낭독 시작', 0],
+      ['kjv', '🌍', 'KJV 병렬', 0],
+      ['inter', '🔤', '원어 보기', 0],
+      ['atlas', '🗺', '성경 지도', 0],
+      ['harmony', '📊', '공관복음', 0],
+      ['memory', '🎯', '암송 게임', 0],
+      ['card', '🖼', '말씀카드', 0],
+      ['mindmap', '🧠', '마인드맵', 0],
+      ['plan', '📅', '통독 ' + COURSES.length + '종', 0]
+    ];
+    return '<section class="hub card" id="hub" aria-label="스터디 런처">' +
+      '<div class="hub-h"><span class="hub-k">오늘의 말씀 · 스터디 런처</span>' +
+      '<div class="tplsw" role="group" aria-label="화면 템플릿">' +
+      '<button class="' + (V.tpl !== 'text' ? 'on' : '') + '" data-act="v13tpl" data-v="std" aria-pressed="' + (V.tpl !== 'text' ? 'true' : 'false') + '">기본</button>' +
+      '<button class="' + (V.tpl === 'text' ? 'on' : '') + '" data-act="v13tpl" data-v="text" aria-pressed="' + (V.tpl === 'text' ? 'true' : 'false') + '">본문 중심</button>' +
+      '</div></div>' +
+      '<div class="hub-g">' + t.map(function (x) {
+        return '<button class="htile' + (x[3] ? ' acc' : '') + '" data-act="v13hub" data-h="' + x[0] + '"><span class="he">' + x[1] + '</span><span class="hl">' + x[2] + '</span></button>';
+      }).join('') + '</div></section>';
+  }
+  function v13HubGo(h) {
+    var lb = v13LastChapter();
+    var href = lb ? '#/bible/' + lb.b + '/' + lb.ch : '#/bible';
+    if (h === 'read') { goTo(href); return; }
+    if (h === 'atlas') { goTo('#/atlas'); return; }
+    if (h === 'harmony') { goTo('#/harmony'); return; }
+    if (h === 'memory') { goTo('#/memory'); return; }
+    if (h === 'mindmap') { goTo('#/mindmap'); return; }
+    if (h === 'plan') { openPlanSheet(); return; }
+    if (h === 'tts') {
+      var r = parseRoute();
+      if (lb && r.parts[0] === 'bible' && r.parts[1] === lb.b && (parseInt(r.parts[2], 10) || 1) === lb.ch) { ttsPlay(byBook[lb.b], lb.ch, 1); return; }
+      V13_PENDING.tts = 1; goTo(href); return;
+    }
+    if (h === 'kjv') {
+      V.par = (V.par && V.par !== 'off') ? 'off' : 'vert'; saveV();
+      var r2 = parseRoute();
+      if (lb && r2.parts[0] === 'bible' && r2.parts[1] === lb.b && (parseInt(r2.parts[2], 10) || 1) === lb.ch) render({ keepScroll: true });
+      else goTo(href);
+      toast(V.par === 'off' ? 'KJV 병렬을 껐어요' : 'KJV 병렬 — 개역한글 아래에 영어 KJV를 함께 봅니다');
+      return;
+    }
+    if (h === 'inter') {
+      V.inter = true; saveV(); goTo('#/interlinear'); return;
+    }
+    if (h === 'card') { goTo(lb ? '#/card/' + lb.b + '/' + lb.ch + '/1' : '#/card/psa/23/1'); return; }
+  }
+
+  /* ---------- v13.0 원어 인터리니어 (읽기 화면 + 원어 탭) ---------- */
+  function v13KoGloss(num, lemma) {
+    var K = BC.strongsKo; if (!K) return '';
+    num = strongNum(num);
+    if (num.charAt(0) === 'H') { var a = K.h[String(parseInt(num.slice(1), 10))]; if (a) return a; }
+    else { var g = K.g[v13NormGr(lemma)]; if (g) return g; }
+    return '';
+  }
+  function v13EnsureKo() {
+    if (BC.strongsKo) return Promise.resolve(BC.strongsKo);
+    return needGroup('v13ko').then(function () { return BC.strongsKo; });
+  }
+  function v13IlChip(num) {
+    var e = strongEntry(num); if (!e) return '';
+    var ko = v13KoGloss(num, e.lemma);
+    var gl = ko || v13ShortEn(e.desc);
+    var he = num.charAt(0) === 'H';
+    return '<button class="ilc' + (he ? '' : ' g') + '" data-act="v13strong" data-n="' + num + '" aria-label="' + esc(num + ' ' + e.lemma + ' ' + gl) + '">' +
+      '<span class="ilh">' + esc(e.lemma) + '</span>' +
+      '<span class="ilk' + (ko ? '' : ' en') + '">' + esc(gl) + '</span>' +
+      '<span class="iln">' + num + '</span></button>';
+  }
+  function v13IlForVerse(bid, ch, v) {
+    var raw = kjvRaw(bid, ch, v);
+    if (!raw) return '';
+    var toks = kjvTokens(raw), out = '';
+    for (var i = 0; i < toks.length; i++) {
+      var tk = toks[i]; if (tk.sp || !tk.n || !tk.n.length) continue;
+      var nn = tk.n.slice(0, 2);
+      for (var j = 0; j < nn.length; j++) out += v13IlChip(nn[j]);
+    }
+    return out;
+  }
+  function v13VerseNums(bid, ch) {
+    var d = KJV.done[bid]; if (!d || !d.ch || !d.ch[ch - 1]) return [];
+    var arr = d.ch[ch - 1], set = {};
+    arr.forEach(function (raw) {
+      var re = /\{([HG]\d+)\}/g, m;
+      while ((m = re.exec(raw))) set[m[1]] = 1;
+    });
+    return Object.keys(set);
+  }
+  function v13LoadStrongNums(nums) {
+    var files = {};
+    nums.forEach(function (n) { files[strongChunkFile(n)] = 1; });
+    return Promise.all(Object.keys(files).map(function (f) { return strongLoadFile(f).catch(function () { }); }));
+  }
+  function v13InterlinearFill(b, ch) {
+    var body = document.getElementById('chapbody'); if (!body) return;
+    if (!body.querySelector('.ilnote')) {
+      var note = document.createElement('div'); note.className = 'ilnote'; note.id = 'ilnote';
+      note.innerHTML = '🔤 <b>원어 인터리니어</b> — 절마다 히브리어/헬라어 원어 표제어와 기본 뜻을 펼칩니다. 단어 칩을 누르면 스트롱 사전이 열립니다. 한국어 기본 뜻은 <b>자동 번역·검토 전</b>(lingard09/bible-original, CC BY 4.0)이며, 뜻이 없는 단어는 Strong\'s 영어 정의를 짧게 줄여 보여 줍니다.';
+      body.insertBefore(note, body.firstChild);
+    }
+    Promise.all([loadKjv(b).catch(function () { }), v13EnsureKo().catch(function () { })]).then(function () {
+      if (!v13CurIs(b.id, ch)) return;
+      var nums = v13VerseNums(b.id, ch);
+      if (!nums.length) { var n0 = document.getElementById('ilnote'); if (n0) n0.textContent = '이 장의 KJV 원어 태깅을 불러오지 못했습니다.'; return; }
+      return v13LoadStrongNums(nums).then(function () {
+        if (!v13CurIs(b.id, ch)) return;
+        var body2 = document.getElementById('chapbody'); if (!body2) return;
+        Array.prototype.forEach.call(body2.querySelectorAll('.iline'), function (el) { el.remove(); });
+        Array.prototype.forEach.call(body2.querySelectorAll('.vblock[data-v]'), function (vb) {
+          var n = parseInt(vb.getAttribute('data-v'), 10) || 1;
+          var chips = v13IlForVerse(b.id, ch, n);
+          if (!chips) return;
+          var div = document.createElement('div'); div.className = 'iline'; div.setAttribute('data-il', n);
+          div.innerHTML = chips;
+          var row = vb.querySelector('.vrow');
+          if (row && row.nextSibling) vb.insertBefore(div, row.nextSibling); else vb.appendChild(div);
+        });
+      });
+    }).catch(function () { });
+  }
+  function v13StrongKoHtml(k, e) {
+    return '<div class="strko" data-strko="' + esc(k) + '" style="margin-top:8px;font-size:13px;line-height:1.6"></div>';
+  }
+  function v13FillStrongKo() {
+    var els = document.querySelectorAll('[data-strko]');
+    if (!els.length) return;
+    v13EnsureKo().then(function () {
+      Array.prototype.forEach.call(els, function (el) {
+        var k = el.getAttribute('data-strko'), e = strongEntry(k); if (!e) return;
+        var ko = v13KoGloss(k, e.lemma);
+        if (ko) el.innerHTML = '<b style="color:var(--accent)">한국어 기본 뜻</b> · ' + esc(ko) + '<div class="v12note" style="margin-top:2px">위 한국어 기본 뜻은 Strong\'s 영어 정의를 바탕으로 자동 번역된 것으로 <b>검토 전</b>입니다(lingard09/bible-original, CC BY 4.0).</div>';
+        else el.innerHTML = '<div class="v12note">이 항목에는 한국어 기본 뜻이 아직 없습니다(자동 번역 데이터 범위 밖). 아래 영어 정의를 참고하세요.</div>';
+      });
+    }, function () { });
+  }
+
+  /* ---------- v13.0 관주(상호참조 · TSK/CrossReferences.org CC0) ---------- */
+  var XREF = { done: {}, p: {} };
+  function v13LoadXref(bid) {
+    if (XREF.done[bid]) return Promise.resolve(XREF.done[bid]);
+    if (XREF.p[bid]) return XREF.p[bid];
+    var p = fetch('./data/xref/' + bid + '.json', { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+    }).then(function (d) { XREF.done[bid] = d; return d; }, function (e) { delete XREF.p[bid]; throw e; });
+    XREF.p[bid] = p; return p;
+  }
+  function v13RefLabel(code) {
+    var bk = BOOKS[code[0]] || {}; var ab = bk.abbr || bk.id || '';
+    if (code.length === 3) return ab + ' ' + code[1] + ':' + code[2];
+    if (code.length === 4) return ab + ' ' + code[1] + ':' + code[2] + '-' + code[3];
+    if (code.length === 5) return ab + ' ' + code[1] + ':' + code[2] + '-' + code[3] + ':' + code[4];
+    return '';
+  }
+  function v13XrefChip(code) {
+    return '<button class="xrchip" data-act="v13xr" data-c="' + code.join(',') + '">' + esc(v13RefLabel(code)) + '</button>';
+  }
+  function v13XrefFill(b, ch) {
+    var body = document.getElementById('chapbody'); if (!body) return;
+    if (!body.querySelector('.xrnote')) {
+      var note = document.createElement('div'); note.className = 'ilnote xrnote'; note.id = 'xrnote';
+      note.innerHTML = '🔗 <b>관주</b> — 절마다 구약·신약 상호참조를 칩으로 붙입니다. 칩을 누르면 해당 구절 미리보기가 열립니다. <span class="xrinfo">불러오는 중…</span>';
+      body.insertBefore(note, body.firstChild);
+    }
+    var r = parseRoute();
+    var fv = parseInt(r.q && r.q.v, 10) || 0;
+    v13LoadXref(b.id).then(function (map) {
+      if (!v13CurIs(b.id, ch)) return;
+      var body2 = document.getElementById('chapbody'); if (!body2) return;
+      var info = body2.querySelector('.xrinfo'); if (info) info.textContent = '';
+      Array.prototype.forEach.call(body2.querySelectorAll('.xrline'), function (el) { el.remove(); });
+      Array.prototype.forEach.call(body2.querySelectorAll('.vblock[data-v]'), function (vb) {
+        var n = parseInt(vb.getAttribute('data-v'), 10) || 1;
+        var refs = map[ch + ':' + n]; if (!refs || !refs.length) return;
+        var div = document.createElement('div'); div.className = 'xrline';
+        div.innerHTML = '<span class="xrlbl">관주</span>' + refs.map(v13XrefChip).join('');
+        var row = vb.querySelector('.vrow');
+        if (row && row.nextSibling) vb.insertBefore(div, row.nextSibling); else vb.appendChild(div);
+      });
+    }, function () {
+      var info = document.getElementById('xrnote');
+      if (info) info.innerHTML = '🔗 <b>관주</b> — 이 권의 관주를 불러오지 못했습니다. 연결을 확인해 주세요.';
+    });
+  }
+  function v13OpenXrefSheet(codeStr) {
+    var c = String(codeStr || '').split(',').map(function (x) { return parseInt(x, 10); });
+    if (c.length < 3) return;
+    var bk = BOOKS[c[0]]; if (!bk) return;
+    var label = v13RefLabel(c);
+    var c1 = c[1], v1 = c[2], c2 = c.length === 5 ? c[3] : c1, v2 = c.length === 5 ? c[4] : (c.length === 4 ? c[3] : v1);
+    openSheetRaw(sheetShell(label, '관주 · 상호참조 미리보기', '<div id="xrsheet"><div class="skel"><span class="spin"></span> 본문을 불러오는 중…</div></div>'));
+    loadBook(bk).then(function (d) {
+      var box = document.getElementById('xrsheet'); if (!box) return;
+      var rows = '', n = 0;
+      for (var cc = c1; cc <= c2 && n < 8; cc++) {
+        var arr = (d.ch[cc - 1] || []);
+        var from = cc === c1 ? v1 : 1, to = cc === c2 ? Math.min(v2, arr.length) : Math.min(arr.length, from + 7);
+        for (var v = from; v <= to && n < 8; v++) {
+          rows += '<div class="xrrow"><span class="xrn">' + cc + ':' + v + '</span><p class="serif">' + esc(arr[v - 1] || '') + '</p></div>'; n++;
+        }
+      }
+      box.innerHTML = '<div class="xrsh">' + rows + '</div>' +
+        '<p class="v12note">본문: 개역한글판(퍼블릭 도메인). 관주 배열: Treasury of Scripture Knowledge 기반 CrossReferences.org 데이터(CC0 1.0).</p>' +
+        '<div class="actrow"><button class="btn primary" data-go="#/bible/' + bk.id + '/' + c1 + '?v=' + v1 + '">📖 ' + esc(bk.name + ' ' + c1 + '장 ' + v1 + '절') + '에서 열기</button></div>';
+    }, function () {
+      var box = document.getElementById('xrsheet'); if (box) box.innerHTML = '<div class="empty">본문을 불러오지 못했습니다.</div>';
+    });
+  }
+
+  /* ---------- v13.0 성경지도 아틀라스 (OpenBible.info 좌표 CC BY 4.0 + Natural Earth) ---------- */
+  var ATLAS = { mode: 'bible', route: '', step: -1, timer: null, playing: false, sel: '', vb: [1200, 150, 2500, 1450], ink: [], pen: false, inkOpen: false };
+  function v13Ax(lon) { return Math.round((lon - 10) * 100); }
+  function v13Ay(lat) { return Math.round((44.5 - lat) * 100); }
+  function v13AtlasA() { return BC.atlas; }
+  function v13PlaceById(id) { var A = BC.atlas; if (!A) return null; for (var i = 0; i < A.places.length; i++) if (A.places[i].id === id) return A.places[i]; return null; }
+  function v13PlaceIdx(id) { var A = BC.atlas; if (!A) return -1; for (var i = 0; i < A.places.length; i++) if (A.places[i].id === id) return i; return -1; }
+  function v13RouteById(id) { var A = BC.atlas; if (!A) return null; for (var i = 0; i < A.routes.length; i++) if (A.routes[i].id === id) return A.routes[i]; return null; }
+  function v13TypeKo(t) {
+    return { settlement: '성읍', region: '지역', mountain: '산', 'body of water': '물', island: '섬', hill: '언덕', garden: '동산', campsite: '진영', pool: '못', spring: '샘', well: '우물' }[t] || '지명';
+  }
+  function v13RingD(ring) {
+    var s = '';
+    for (var i = 0; i < ring.length; i++) s += (i ? 'L' : 'M') + v13Ax(ring[i][0]) + ',' + v13Ay(ring[i][1]);
+    return s + 'Z';
+  }
+  function v13LineD(pts) {
+    var s = '';
+    for (var i = 0; i < pts.length; i++) s += (i ? 'L' : 'M') + v13Ax(pts[i][0]) + ',' + v13Ay(pts[i][1]);
+    return s;
+  }
+  function v13AtlasIsMajor(pl) { return pl.n >= 45 || pl.t === 'region' || pl.t === 'mountain' || pl.t === 'body of water'; }
+  function v13AtlasSvg() {
+    var A = BC.atlas, vb = ATLAS.vb, s = '';
+    s += '<svg id="atlas" viewBox="' + vb.join(' ') + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="성경 지도">';
+    s += '<defs>' +
+      '<linearGradient id="terrsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b7d6e8"/><stop offset="1" stop-color="#8fb8d0"/></linearGradient>' +
+      '<linearGradient id="terrland" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#d9d6a8"/><stop offset=".45" stop-color="#b8c48a"/><stop offset="1" stop-color="#cbb98a"/></linearGradient>' +
+      '<marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>' +
+      '</defs>';
+    s += '<rect class="sea" x="-800" y="-600" width="7200" height="3600"/>';
+    for (var i = 0; i < A.land.length; i++) s += '<path class="land" d="' + v13RingD(A.land[i]) + '" fill-rule="evenodd"/>';
+    for (i = 0; i < A.lakes.length; i++) s += '<path class="lake" d="' + v13RingD(A.lakes[i].p) + '"/>';
+    for (i = 0; i < A.rivers.length; i++) s += '<path class="river" d="' + v13LineD(A.rivers[i].p) + '"/>';
+    for (i = 0; i < A.mtn.length; i++) {
+      var m = A.mtn[i], cx = v13Ax(m[1]), cy = v13Ay(m[2]);
+      s += '<ellipse class="mtn" cx="' + cx + '" cy="' + cy + '" rx="' + Math.round(m[3] * 100) + '" ry="' + Math.round(m[4] * 100) + '" transform="rotate(' + m[5] + ' ' + cx + ' ' + cy + ')"/>';
+    }
+    s += '<g id="atlasRoutes">';
+    if (ATLAS.route) {
+      var R = v13RouteById(ATLAS.route);
+      if (R) {
+        var pts = R.steps.map(function (st) { var pl = v13PlaceById(st.p); return pl ? (v13Ax(pl.lon) + ',' + v13Ay(pl.lat)) : ''; }).filter(Boolean).join(' ');
+        s += '<polyline class="rr" stroke="' + R.color + '" points="' + pts + '" marker-end="url(#arw)"/>';
+        R.steps.forEach(function (st, k) {
+          var pl = v13PlaceById(st.p); if (!pl) return;
+          s += '<circle class="rstep" cx="' + v13Ax(pl.lon) + '" cy="' + v13Ay(pl.lat) + '" r="34" fill="' + R.color + '"/>' +
+            '<text class="rstnum" x="' + v13Ax(pl.lon) + '" y="' + (v13Ay(pl.lat) + 15) + '">' + (k + 1) + '</text>';
+        });
+      }
+    }
+    s += '</g><g id="atlasPlaces">';
+    A.places.forEach(function (pl, idx) {
+      var tier = (pl.n >= 250) ? ' top' : (pl.n >= 100 ? ' mid' : (pl.n >= 60 ? ' major' : ' minor'));
+      var cls = 'pl' + tier + (pl.est ? ' est' : '') + (String(ATLAS.sel) === String(idx) ? ' sel' : '');
+      if (ATLAS.route) {
+        var R2 = v13RouteById(ATLAS.route), inR = false;
+        if (R2) { var ids = R2.steps.map(function (x) { return x.p; }); inR = ids.indexOf(pl.id) >= 0; }
+        if (!inR && v13AtlasIsMajor(pl)) cls += ' dim';
+      }
+      var curMark = '';
+      if (ATLAS.route && ATLAS.step >= 0) {
+        var R3 = v13RouteById(ATLAS.route);
+        if (R3 && R3.steps[ATLAS.step] && R3.steps[ATLAS.step].p === pl.id) cls += ' cur';
+      }
+      s += '<g class="' + cls + '" data-pl="' + idx + '"><circle cx="' + v13Ax(pl.lon) + '" cy="' + v13Ay(pl.lat) + '" r="22"/>' +
+        '<text x="' + (v13Ax(pl.lon) + 30) + '" y="' + (v13Ay(pl.lat) - 24) + '">' + esc(pl.ko) + '</text></g>';
+    });
+    s += '</g></svg>';
+    return s;
+  }
+  function v13PlaceCardHtml(pl, idx) {
+    var rchips = (pl.r || []).map(function (c) {
+      var bk = BOOKS[c[0]] || {};
+      return '<button class="rchip" data-go="#/bible/' + bk.id + '/' + c[1] + '?v=' + c[2] + '">' + esc(v13RefLabel(c.slice(0, 3))) + '</button>';
+    }).join('');
+    return '<div class="ach"><b>' + esc(pl.ko) + '</b><span>' + esc(pl.en) + '</span>' + (pl.est ? '<span class="aest">추정 위치</span>' : '') + '</div>' +
+      '<div class="ameta">' + esc(v13TypeKo(pl.t)) + (pl.mod ? ' · 현재 지명 <b>' + esc(pl.mod) + '</b>' : '') + ' · ' + pl.lat.toFixed(2) + '°N ' + pl.lon.toFixed(2) + '°E · 성경 출현 ' + Number(pl.n || 0).toLocaleString() + '회</div>' +
+      '<p>' + esc(pl.d) + '</p>' +
+      (rchips ? '<div class="arefs">' + rchips + '</div>' : '') +
+      '<div class="adict" id="atlasdict">사전 항목(이스턴·스미스)을 찾는 중…</div>' +
+      '<div class="arefs"><button class="rchip" data-act="v13apick" data-i="' + idx + '">🗺 지도에서 보기</button>' +
+      '<button class="rchip" data-act="v13mapmm" data-i="' + idx + '">🧠 마인드맵에 넣기</button></div>';
+  }
+  function v13AtlasCardHtml() {
+    var A = BC.atlas; if (!A) return '';
+    if (ATLAS.route && ATLAS.step >= 0) {
+      var R = v13RouteById(ATLAS.route); var st = R && R.steps[ATLAS.step];
+      if (st) {
+        var pl = v13PlaceById(st.p);
+        if (pl) {
+          return '<div class="ach"><b>' + (ATLAS.step + 1) + '. ' + esc(pl.ko) + '</b><span>' + esc(R.name) + ' · ' + (ATLAS.step + 1) + '/' + R.steps.length + '</span></div>' +
+            '<p>' + esc(st.note) + '</p>' +
+            '<div class="ameta">' + esc(pl.en) + (pl.est ? ' · 추정 위치' : '') + ' · ' + pl.lat.toFixed(2) + '°N ' + pl.lon.toFixed(2) + '°E</div>' +
+            '<div class="arefs">' + (pl.r || []).map(function (c) { var bk = BOOKS[c[0]] || {}; return '<button class="rchip" data-go="#/bible/' + bk.id + '/' + c[1] + '?v=' + c[2] + '">' + esc(v13RefLabel(c.slice(0, 3))) + '</button>'; }).join('') + '</div>';
+        }
+      }
+    }
+    if (ATLAS.sel !== '') {
+      var pl2 = A.places[parseInt(ATLAS.sel, 10)];
+      if (pl2) return v13PlaceCardHtml(pl2, parseInt(ATLAS.sel, 10));
+    }
+    return '지도의 <b>지명</b>을 누르거나 위에서 검색하면 설명·관련 구절·사전이 여기에 표시됩니다. 여정을 고르고 <b>▶ 따라가기</b>를 누르면 한 거점씩 따라갑니다.';
+  }
+  function v13AtlasRoutePanelHtml() {
+    var R = ATLAS.route ? v13RouteById(ATLAS.route) : null;
+    if (!R) return '';
+    var steps = R.steps.map(function (s, i) {
+      var pl = v13PlaceById(s.p);
+      return '<button class="astep' + (ATLAS.step === i ? ' on' : '') + (ATLAS.step > i ? ' done' : '') + '" data-act="v13astep" data-i="' + i + '">' +
+        '<span class="an">' + (i + 1) + '</span><span class="an2"><span class="ap">' + esc(pl ? pl.ko : s.p) + '</span>' + esc(s.note) + '</span></button>';
+    }).join('');
+    return '<div class="atlascard routecard"><div class="ach"><b>' + esc(R.name) + '</b><span>' + esc(R.who) + '</span></div><p>' + esc(R.desc) + '</p>' +
+      '<div class="followbar"><button class="btn primary" data-act="v13afollow" id="followBtn">' + (ATLAS.playing ? '⏸ 멈추기' : '▶ 따라가기') + '</button>' +
+      '<button class="btn" data-act="v13aroute" data-r="">여정 닫기</button></div></div>' +
+      '<div class="atlassteps" id="atlassteps">' + steps + '</div>';
+  }
+  function v13AtlasView() {
+    if (!BC.atlas) {
+      v13Ensure('v13atlas');
+      return headBlock({ back: '#/bg', kicker: '스터디 · 성경 지도', title: '🗺 성경지도 아틀라스', sub: '지명 91곳 · 여정 7개' }) +
+        '<div class="skel" style="padding:40px 16px;text-align:center"><span class="spin"></span> 성경지도 데이터를 불러오는 중…</div>';
+    }
+    var A = BC.atlas;
+    var parts = parseRoute().parts;
+    if (parts[1] !== undefined && parts[1] !== '') {
+      var ix = parseInt(parts[1], 10);
+      if (ix >= 0 && ix < A.places.length) { ATLAS.sel = String(ix); ATLAS.route = ''; ATLAS.step = -1; }
+    }
+    var modes = [['bible', '📜 성경 지도'], ['terrain', '⛰ 지형도'], ['mono', '⬛ 단색 지도']];
+    var html = headBlock({ back: '#/bg', kicker: '스터디 · 성경 지도', title: '🗺 성경지도 아틀라스', sub: '지명 ' + A.places.length + '곳 · 여정 ' + A.routes.length + '개 · 확대·축소·드래그 지원' });
+    html += '<div class="atlas-tools">' +
+      '<div class="chips" role="group" aria-label="지도 모드">' + modes.map(function (m) {
+        return '<button class="chip' + (ATLAS.mode === m[0] ? ' on' : '') + '" data-act="v13amode" data-m="' + m[0] + '">' + m[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="chips routechips" role="group" aria-label="여정 따라가기">' + A.routes.map(function (r) {
+        return '<button class="chip' + (ATLAS.route === r.id ? ' on' : '') + '" data-act="v13aroute" data-r="' + r.id + '">' + esc(r.name) + '</button>';
+      }).join('') + '</div></div>';
+    html += '<div class="atlas-search"><input id="atlasq" type="search" inputmode="search" autocomplete="off" placeholder="지명 검색 (한글·영어: 하란, Haran, 예루살렘)" aria-label="지명 검색"><div class="atlasres" id="atlasres"></div></div>';
+    html += '<div class="atlaswrap mode-' + ATLAS.mode + (ATLAS.pen ? ' pen' : '') + '" id="atlaswrap">' +
+      v13AtlasSvg() +
+      '<svg class="atlasink" id="atlasink" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>' +
+      '<div class="atlas-ctrl">' +
+      '<button data-act="v13az" data-d="in" aria-label="확대">＋</button>' +
+      '<button data-act="v13az" data-d="out" aria-label="축소">－</button>' +
+      '<button data-act="v13az" data-d="reset" aria-label="전체 보기" title="전체 보기">⤢</button>' +
+      '<button data-act="v13apen" id="apenBtn" class="' + (ATLAS.pen ? 'on' : '') + '" aria-label="지도 위 펜">✏️</button>' +
+      (ATLAS.pen ? '<button data-act="v13ainkclear" aria-label="지도 펜 지우기">🧽</button>' : '') +
+      '</div>' +
+      '<div class="atlas-legend">비교: 축척 미표시 · 지명 좌표 OpenBible.info(CC BY 4.0) · 지형 Natural Earth<br>‘추정 위치’ = 학계에 이견이 있는 지명</div>' +
+      '</div>';
+    html += '<div class="atlascard' + (ATLAS.route && ATLAS.step >= 0 || ATLAS.sel !== '' ? '' : ' empty') + '" id="atlascard">' + v13AtlasCardHtml() + '</div>';
+    html += '<div id="atlasroute">' + v13AtlasRoutePanelHtml() + '</div>';
+    html += '<div class="src"><b>출처</b> ' + esc(A.src) + '</div>';
+    return html;
+  }
+  function v13AtlasStop() {
+    if (ATLAS.timer) { clearTimeout(ATLAS.timer); ATLAS.timer = null; }
+    ATLAS.playing = false;
+  }
+  function v13AtlasApplyVB(svg, vb) {
+    ATLAS.vb = vb;
+    if (svg) svg.setAttribute('viewBox', vb.join(' '));
+    var wrap = document.getElementById('atlaswrap');
+    if (wrap) { wrap.classList.toggle('zoomed', vb[2] < 1700); wrap.classList.toggle('deep', vb[2] < 600); }
+  }
+  function v13AtlasSvgEl() { return document.getElementById('atlas'); }
+  function v13AtlasPanTo(lon, lat, w, h) {
+    var vb = [v13Ax(lon) - w / 2, v13Ay(lat) - h / 2, w, h];
+    v13AtlasApplyVB(v13AtlasSvgEl(), vb);
+  }
+  function v13AtlasSelect(idx) {
+    var A = BC.atlas; if (!A) return;
+    var pl = A.places[idx]; if (!pl) return;
+    ATLAS.sel = String(idx);
+    var svg = v13AtlasSvgEl();
+    if (svg) {
+      Array.prototype.forEach.call(svg.querySelectorAll('.pl'), function (g) { g.classList.toggle('sel', g.getAttribute('data-pl') === String(idx)); });
+    }
+    v13AtlasPanTo(pl.lon, pl.lat, 420, 280);
+    var rs2 = document.getElementById('atlasres'); if (rs2) { rs2.classList.remove('on'); rs2.innerHTML = ''; }
+    var card = document.getElementById('atlascard');
+    if (card) { card.classList.remove('empty'); card.innerHTML = v13PlaceCardHtml(pl, idx); v13AtlasDict(pl, idx); }
+  }
+  function v13AtlasDict(pl, idx) {
+    var host = document.getElementById('atlasdict'); if (!host) return;
+    var names = (pl.dk && pl.dk.length ? pl.dk : [pl.en]).map(function (s) { return String(s).toLowerCase(); });
+    loadDictIdx().then(function (idxArr) {
+      var hit = null;
+      for (var i = 0; i < idxArr.length && !hit; i++) {
+        var nm = String(idxArr[i][0]).toLowerCase();
+        for (var j = 0; j < names.length; j++) if (nm === names[j]) { hit = idxArr[i]; break; }
+      }
+      if (!hit) { for (var i2 = 0; i2 < idxArr.length && !hit; i2++) { var nm2 = String(idxArr[i2][0]).toLowerCase(); for (var j2 = 0; j2 < names.length; j2++) if (nm2.indexOf(names[j2]) === 0) { hit = idxArr[i2]; break; } } }
+      if (!hit) { host.innerHTML = '<b>성경 사전</b> · 이 지명의 이스턴·스미스 사전 표제어가 없습니다.'; return; }
+      return loadDictLetter(hit[1]).then(function (map) {
+        var h2 = document.getElementById('atlasdict'); if (!h2) return;
+        var e = map[hit[0]] || {}, txt = (e[0] || e[1] || '').replace(/\s+/g, ' ');
+        if (txt.length > 330) txt = txt.slice(0, 330) + '…';
+        h2.innerHTML = '<b>성경 사전 · ' + esc(hit[0]) + '</b> (' + (e[0] ? '이스턴 1897' : '') + (e[0] && e[1] ? ' · ' : '') + (e[1] ? '스미스 1863' : '') + ')' +
+          '<div class="adbody">' + esc(txt) + '</div>' +
+          '<button class="rchip" data-go="#/dict/' + encodeURIComponent(hit[0]) + '">📚 사전 항목 전체 보기 ›</button>';
+      });
+    }).catch(function () { });
+  }
+  function v13AtlasStepShow(i) {
+    var R = v13RouteById(ATLAS.route); if (!R) return;
+    if (i >= R.steps.length) { v13AtlasStop(); var fb = document.getElementById('followBtn'); if (fb) fb.textContent = '▶ 다시 따라가기'; return; }
+    ATLAS.step = i;
+    var st = R.steps[i], pl = v13PlaceById(st.p);
+    if (pl) v13AtlasPanTo(pl.lon, pl.lat, 520, 340);
+    var svg = v13AtlasSvgEl();
+    if (svg) Array.prototype.forEach.call(svg.querySelectorAll('.pl'), function (g) { g.classList.toggle('cur', g.getAttribute('data-pl') === String(v13PlaceIdx(st.p))); });
+    Array.prototype.forEach.call(document.querySelectorAll('#atlassteps .astep'), function (b, k) { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); });
+    var card = document.getElementById('atlascard');
+    if (card) { card.classList.remove('empty'); card.innerHTML = v13AtlasCardHtml(); }
+    if (ATLAS.playing) {
+      ATLAS.timer = setTimeout(function () {
+        if (!ATLAS.playing) return;
+        if (ATLAS.step + 1 >= R.steps.length) { ATLAS.playing = false; ATLAS.timer = null; var fb2 = document.getElementById('followBtn'); if (fb2) fb2.textContent = '▶ 처음부터 다시'; }
+        else v13AtlasStepShow(ATLAS.step + 1);
+      }, 2300);
+    }
+  }
+  function v13AtlasMount() {
+    var svg = v13AtlasSvgEl(); if (!svg) return;
+    var drag = null;
+    function toVB(e) {
+      var r = svg.getBoundingClientRect();
+      // preserveAspectRatio meet 보정
+      var vb = ATLAS.vb.slice();
+      var sc = Math.min(r.width / vb[2], r.height / vb[3]);
+      var ox = (r.width - vb[2] * sc) / 2, oy = (r.height - vb[3] * sc) / 2;
+      return { sc: sc, ox: ox, oy: oy, r: r };
+    }
+    svg.addEventListener('pointerdown', function (e) {
+      drag = { x: e.clientX, y: e.clientY, vb: ATLAS.vb.slice(), moved: false, g: toVB(e) };
+      try { svg.setPointerCapture(e.pointerId); } catch (er) { }
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      drag.moved = true;
+      var vb = drag.vb.slice();
+      vb[0] = drag.vb[0] - dx / drag.g.sc; vb[1] = drag.vb[1] - dy / drag.g.sc;
+      v13AtlasApplyVB(svg, vb);
+    });
+    function endDrag(e) { if (drag && drag.moved) { suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); } drag = null; }
+    svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+    svg.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var g = toVB(e), r = g.r;
+      var px = (e.clientX - r.left - g.ox) / g.sc + ATLAS.vb[0];
+      var py = (e.clientY - r.top - g.oy) / g.sc + ATLAS.vb[1];
+      var f = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+      var w = Math.max(420, Math.min(4300, ATLAS.vb[2] * f)), h = ATLAS.vb[3] * f;
+      var vb = [px - (px - ATLAS.vb[0]) * f, py - (py - ATLAS.vb[1]) * f, w, h];
+      v13AtlasApplyVB(svg, vb);
+    }, { passive: false });
+    /* 지도 위 펜 */
+    var ink = document.getElementById('atlasink');
+    if (ink) {
+      function drawInk() {
+        ink.innerHTML = ATLAS.ink.map(function (st) { return '<polyline points="' + st.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="#d23b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'; }).join('');
+      }
+      drawInk();
+      var cur = null;
+      function ip(e) { var r = ink.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; }
+      ink.addEventListener('pointerdown', function (e) {
+        if (!ATLAS.pen) return; e.preventDefault();
+        cur = [ip(e)]; ATLAS.ink.push(cur);
+        try { ink.setPointerCapture(e.pointerId); } catch (er) { }
+        drawInk();
+      });
+      ink.addEventListener('pointermove', function (e) { if (!cur) return; e.preventDefault(); cur.push(ip(e)); drawInk(); });
+      function iend() { cur = null; }
+      ink.addEventListener('pointerup', iend); ink.addEventListener('pointercancel', iend);
+    }
+  }
+  var suppressClick = false;
+
+  /* ---------- v13.0 스플릿뷰 · 다단 워크벤치 + 모바일 도크 ---------- */
+  var WB2 = { kind: 'kjv', b: '', ch: 0 };
+  var AUXQ = '';
+  function v13MainChapter() {
+    var r = parseRoute();
+    if (r.parts[0] !== 'bible' || !byBook[r.parts[1]] || !r.parts[2]) return null;
+    var b = byBook[r.parts[1]];
+    return { b: b, ch: Math.min(b.ch, Math.max(1, parseInt(r.parts[2], 10) || 1)) };
+  }
+  function v13BuildWB(b, ch) {
+    var view = document.getElementById('view'); if (!view || document.getElementById('wb')) return;
+    var wb = document.createElement('div'); wb.id = 'wb'; wb.className = 'wb wb-' + V.layout;
+    var main = document.createElement('div'); main.className = 'wb-main';
+    while (view.firstChild) main.appendChild(view.firstChild);
+    wb.appendChild(main);
+    if (V.layout >= 2) { var s2 = document.createElement('div'); s2.className = 'wb-side'; s2.id = 'wbside2'; wb.appendChild(s2); }
+    if (V.layout >= 3) { var s3 = document.createElement('div'); s3.className = 'wb-side'; s3.id = 'wbside3'; wb.appendChild(s3); }
+    view.appendChild(wb);
+    if (V.layout >= 2) v13FillSide2(b, ch);
+    if (V.layout >= 3) v13FillSide3(b, ch);
+  }
+  function v13ChOpts(n, sel) {
+    var s = '';
+    for (var i = 1; i <= n; i++) s += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + '장</option>';
+    return s;
+  }
+  function v13FillSide2(mainB, mainCh) {
+    var host = document.getElementById('wbside2'); if (!host) return;
+    var sync = V.sync !== false;
+    var cur = sync ? { kind: 'kjv', b: mainB.id, ch: mainCh } : { kind: WB2.kind, b: WB2.b || mainB.id, ch: WB2.ch || mainCh };
+    var bk = byBook[cur.b] || mainB;
+    host.innerHTML = '<div class="pane pane2"><div class="panehd"><b>병렬 성경</b>' +
+      '<select id="wb2book" aria-label="병렬 성경 책">' +
+      '<option value="kjv"' + (cur.kind === 'kjv' ? ' selected' : '') + '>KJV · 같은 장</option>' +
+      BOOKS.map(function (x) { return '<option value="' + x.id + '"' + (cur.kind === 'ko' && cur.b === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
+      '</select>' +
+      '<select id="wb2ch" aria-label="병렬 성경 장"' + (cur.kind === 'kjv' ? ' disabled' : '') + '>' + v13ChOpts(bk.ch, cur.ch) + '</select>' +
+      '<button class="mini' + (sync ? ' on' : '') + '" data-act="v13sync">' + (sync ? '🔗 함께 넘기기' : '🔓 따로 넘기기') + '</button></div>' +
+      '<div class="panebody" id="wb2body"><div class="skel"><span class="spin"></span> 불러오는 중…</div></div></div>';
+    v13LoadSide2(host, cur, bk);
+  }
+  function v13LoadSide2(host, cur, bk) {
+    var box = host.querySelector('#wb2body'); if (!box) return;
+    if (cur.kind === 'kjv') {
+      loadKjv(byBook[cur.b] || bk).then(function (d) {
+        var box2 = document.getElementById('wb2body'); if (!box2) return;
+        var arr = (d.ch && d.ch[cur.ch - 1]) || [];
+        if (!arr.length) { box2.innerHTML = '<div class="empty">본문이 없습니다.</div>'; return; }
+        box2.innerHTML = arr.map(function (t, i) { return '<div class="s2v"><i>' + (i + 1) + '</i><span>' + esc(kjvPlain(t)) + '</span></div>'; }).join('') +
+          '<div class="v12note">KJV(1769, 공개 도메인) · 개역한글과 절 구분이 다른 장은 순서대로 맞춰 보여 줍니다.</div>';
+      }, function () { var b2 = document.getElementById('wb2body'); if (b2) b2.innerHTML = '<div class="empty">불러오지 못했습니다.</div>'; });
+    } else {
+      var b = byBook[cur.b] || bk;
+      loadBook(b).then(function (d) {
+        var box2 = document.getElementById('wb2body'); if (!box2) return;
+        var arr = (d.ch && d.ch[cur.ch - 1]) || [];
+        box2.innerHTML = '<div class="v12note" style="margin:0 0 6px">' + esc(b.name + ' ' + cur.ch + '장 · 개역한글판') + '</div>' +
+          arr.map(function (t, i) { return '<div class="s2v ko"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>'; }).join('');
+      }, function () { var b2 = document.getElementById('wb2body'); if (b2) b2.innerHTML = '<div class="empty">불러오지 못했습니다.</div>'; });
+    }
+  }
+  function v13RefreshWB() {
+    var mc = v13MainChapter(); if (!mc) return;
+    if (V.layout >= 2) v13FillSide2(mc.b, mc.ch);
+    if (V.layout >= 3) v13FillSide3(mc.b, mc.ch);
+  }
+  function v13FillSide3(b, ch) {
+    var host = document.getElementById('wbside3'); if (!host) return;
+    var tabs = [['bg', '배경'], ['word', '원어'], ['xref', '관주'], ['note', '노트'], ['dict', '사전'], ['map', '지도']];
+    host.innerHTML = '<div class="pane pane3"><div class="panehd"><b>보조 패널</b></div>' +
+      '<div class="auxtabs" role="tablist">' + tabs.map(function (t) {
+        return '<button class="' + (V.auxTab === t[0] ? 'on' : '') + '" data-act="v13aux" data-t="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div><div class="panebody" id="auxbody"></div></div>';
+    v13AuxFill(document.getElementById('auxbody'), b, ch, V.auxTab);
+  }
+  function v13BuildDock(b, ch) {
+    var view = document.getElementById('view'); if (!view) return;
+    var old = document.getElementById('dock'); if (old) old.remove();
+    var tabs = [['word', '🔤 원어'], ['xref', '🔗 관주'], ['note', '📝 노트'], ['dict', '📚 사전'], ['map', '🗺 지도']];
+    var dock = document.createElement('div'); dock.id = 'dock'; dock.className = 'dock';
+    dock.innerHTML = '<div class="dockhd"><span class="dt">분할 도크</span>' + tabs.map(function (t) {
+      return '<button class="tab' + (V.dockTab === t[0] ? ' on' : '') + '" data-act="v13docktab" data-t="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '<button class="dx" data-act="v13dock" aria-label="분할 닫기">✕</button></div>' +
+      '<div class="dockbody" id="dockbody"></div>';
+    document.body.appendChild(dock);
+    v13AuxFill(document.getElementById('dockbody'), b, ch, V.dockTab);
+    syncBarHeight();
+  }
+  function v13AuxFill(el, b, ch, tab) {
+    if (!el) return;
+    if (tab === 'bg') {
+      loadIntro(b).then(function () {
+        var it = introOf(b, ch);
+        if (!it) { el.innerHTML = '<div class="empty">장 배경이 없습니다.</div>'; return; }
+        el.innerHTML = '<div class="v12note" style="margin:0 0 6px"><b>' + esc(b.name + ' ' + ch + '장') + '</b> 한눈에</div>' +
+          '<div class="auxrow"><span class="axt"><b>주요 내용</b><br>' + esc(it.s) + '</span></div>' +
+          '<div class="auxrow"><span class="axt"><b>시대·지리·문화 배경</b><br>' + esc(it.g) + '</span></div>' +
+          '<div class="auxrow"><span class="axt"><b>읽기 포인트</b><br>' + esc(it.p) + '</span></div>';
+      }, function () { el.innerHTML = '<div class="empty">배경을 불러오지 못했습니다.</div>'; });
+      return;
+    }
+    if (tab === 'note') {
+      var map = noteByVerse(b.id, ch), keys = Object.keys(map).map(Number).sort(function (x, y) { return x - y; });
+      if (!keys.length) { el.innerHTML = '<div class="empty">이 장에 남긴 묵상 노트가 없습니다.</div>'; return; }
+      el.innerHTML = '<div class="auxlist">' + keys.map(function (n) {
+        return map[n].map(function (nt) {
+          return '<div class="auxrow"><span class="axn">' + n + '</span><span class="axt"><b>' + esc(nt.title || '제목 없음') + '</b><br>' + esc(nt.body || '') +
+            ' <button class="rchip" data-go="#/edit/' + esc(nt.id) + '">✎ 수정</button></span></div>';
+        }).join('');
+      }).join('') + '</div>';
+      return;
+    }
+    if (tab === 'dict') {
+      el.innerHTML = '<div class="search" style="margin:0 0 6px"><span class="ic">🔍</span><input id="auxdictq" type="search" autocomplete="off" placeholder="사전 표제어 검색 (영어: Grace, Jerusalem)" value="' + esc(AUXQ) + '"></div><div id="auxdictlist"><div class="v12note">이스턴(1897)·스미스(1863) 성경사전 5,835 표제어</div></div>';
+      if (AUXQ) v13AuxDictList();
+      return;
+    }
+    if (tab === 'map') {
+      el.innerHTML = '<div class="v12note" style="margin:0 0 6px">성경지도 아틀라스 — <b>' + esc(b.name) + '</b> 관련 지명을 지도에서 봅니다.</div>' +
+        '<div class="auxmap" id="auxmap" style="border:1px solid var(--line);border-radius:10px;overflow:hidden"></div>' +
+        '<div class="actrow" style="margin-top:6px"><button class="btn primary" data-go="#/atlas">🗺 아틀라스 전체 열기</button></div>';
+      loadAtlasForMap(function () {
+        var host = document.getElementById('auxmap'); if (!host) return;
+        host.innerHTML = v13MiniMapSvg();
+        host.querySelectorAll('[data-mp]').forEach ? Array.prototype.forEach.call(host.querySelectorAll('[data-mp]'), function (g) {
+          g.addEventListener('click', function () { goTo('#/atlas/' + g.getAttribute('data-mp')); });
+        }) : null;
+      });
+      return;
+    }
+    if (tab === 'word') {
+      el.innerHTML = '<div class="skel"><span class="spin"></span> 원어를 불러오는 중…</div>';
+      Promise.all([loadKjv(b).catch(function () { }), v13EnsureKo().catch(function () { })]).then(function () {
+        if (el.getAttribute('data-dead')) return;
+        var nums = v13VerseNums(b.id, ch);
+        if (!nums.length) { el.innerHTML = '<div class="empty">원어 태깅을 불러오지 못했습니다.</div>'; return; }
+        return v13LoadStrongNums(nums).then(function () {
+          var html = '<div class="v12note" style="margin:0 0 6px">절별 원어 표제어 · 한국어 기본 뜻은 <b>자동 번역·검토 전</b>(lingard09/bible-original, CC BY 4.0)</div><div class="auxlist">';
+          Array.prototype.forEach.call([], function () { });
+          var n = (BB.done[b.id] && BB.done[b.id].ch && BB.done[b.id].ch[ch - 1]) ? BB.done[b.id].ch[ch - 1].length : 0;
+          for (var v = 1; v <= n; v++) {
+            var chips = v13IlForVerse(b.id, ch, v); if (!chips) continue;
+            html += '<div class="auxrow"><span class="axn">' + v + '</span><span class="axt">' + chips + '</span></div>';
+          }
+          html += '</div>';
+          el.innerHTML = html;
+        });
+      }).catch(function () { });
+      return;
+    }
+    if (tab === 'xref') {
+      el.innerHTML = '<div class="skel"><span class="spin"></span> 관주를 불러오는 중…</div>';
+      v13LoadXref(b.id).then(function (map) {
+        var html = '<div class="v12note" style="margin:0 0 6px">장 전체 관주 — 누르면 구절 미리보기 · TSK/CrossReferences.org(CC0)</div><div class="auxlist">';
+        var n = (BB.done[b.id] && BB.done[b.id].ch && BB.done[b.id].ch[ch - 1]) ? BB.done[b.id].ch[ch - 1].length : 0;
+        for (var v = 1; v <= n; v++) {
+          var refs = map[ch + ':' + v]; if (!refs || !refs.length) continue;
+          html += '<div class="auxrow"><span class="axn">' + v + '</span><span class="axt">' + refs.map(v13XrefChip).join('') + '</span></div>';
+        }
+        html += '</div>';
+        el.innerHTML = html;
+      }, function () { el.innerHTML = '<div class="empty">관주를 불러오지 못했습니다.</div>'; });
+      return;
+    }
+  }
+  function v13AuxDictList() {
+    var box = document.getElementById('auxdictlist'); if (!box) return;
+    loadDictIdx().then(function (idx) {
+      var q = String(AUXQ || '').trim().toLowerCase();
+      if (!q) { box.innerHTML = '<div class="v12note">표제어를 입력하세요.</div>'; return; }
+      var hits = idx.filter(function (e) { return String(e[0]).toLowerCase().indexOf(q) >= 0; }).slice(0, 24);
+      box.innerHTML = hits.length ? '<div class="auxlist">' + hits.map(function (e) {
+        return '<button class="item" data-go="#/dict/' + encodeURIComponent(e[0]) + '"><span class="b"><span class="t">' + esc(e[0]) + '</span><span class="s">' + esc(e[3] || '') + '</span></span></button>';
+      }).join('') + '</div>' : '<div class="empty">‘' + esc(AUXQ) + '’ 표제어가 없습니다.</div>';
+    }, function () { box.innerHTML = '<div class="empty">사전 색인을 불러오지 못했습니다.</div>'; });
+  }
+  function loadAtlasForMap(cb) {
+    if (BC.atlas) { cb(); return; }
+    needGroup('v13atlas').then(cb, function () { });
+  }
+  function v13MiniMapSvg() {
+    var A = BC.atlas; if (!A) return '<div class="empty">지도를 불러오지 못했습니다.</div>';
+    var vb = [2150, 820, 1100, 800];
+    var s = '<svg viewBox="' + vb.join(' ') + '" style="width:100%;display:block;background:#dfe9ee" aria-label="지역 미니 지도">';
+    s += '<rect x="1500" y="0" width="2000" height="1900" fill="#cfe2ec"/>';
+    A.land.forEach(function (r) { s += '<path d="' + v13RingD(r) + '" fill="#efe2c6" stroke="#c9b48c" stroke-width="6" fill-rule="evenodd"/>'; });
+    A.lakes.forEach(function (l) { s += '<path d="' + v13RingD(l.p) + '" fill="#cfe2ec" stroke="#8fb4c9" stroke-width="4"/>'; });
+    A.rivers.forEach(function (rv) { s += '<path d="' + v13LineD(rv.p) + '" fill="none" stroke="#7fa9c4" stroke-width="9" stroke-linecap="round"/>'; });
+    A.places.forEach(function (pl, i) {
+      var x = v13Ax(pl.lon), y = v13Ay(pl.lat);
+      if (x < vb[0] || x > vb[0] + vb[2] || y < vb[1] || y > vb[1] + vb[3]) return;
+      if (!v13AtlasIsMajor(pl) && pl.n < 20) return;
+      s += '<g data-mp="' + i + '" style="cursor:pointer"><circle cx="' + x + '" cy="' + y + '" r="14" fill="#8a5a2b" stroke="#fffdf8" stroke-width="6"/>' +
+        '<text x="' + (x + 18) + '" y="' + (y - 12) + '" font-size="42" font-weight="700" fill="#3b2c1b" paint-order="stroke" stroke="#fffdf8" stroke-width="10" style="pointer-events:none">' + esc(pl.ko) + '</text></g>';
+    });
+    return s + '</svg>';
+  }
+  function v13AuxCurrent() {
+    var mc = v13MainChapter(); if (!mc) return;
+    if (V.layout >= 3) { var host = document.getElementById('auxbody'); if (host) v13AuxFill(host, mc.b, mc.ch, V.auxTab); }
+    if (V.dock) { var db = document.getElementById('dockbody'); if (db) v13AuxFill(db, mc.b, mc.ch, V.dockTab); }
+  }
+
+  /* ---------- v13.0 펜슬 업그레이드: 다색·굵기·지우개·실행 취소·레이저 포인터 ---------- */
+  var PENC = { k: '#1f1b16', r: '#d23b2f', b: '#2f5fd0', y: '#f2c400' };
+  var PENW = { 1: 1.8, 2: 2.8, 3: 4.2 };
+  function v13PencilRow() {
+    if (!V.pencil) return '';
+    var tool = V.penTool || 'pen', col = V.penC || 'r', w = V.penW || 2;
+    return '<div class="pencilrow" id="pencilrow">' +
+      '<button class="ptool' + (tool === 'pen' ? ' on' : '') + '" data-act="v13pentool" data-t="pen">✏️ 펜</button>' +
+      '<button class="ptool' + (tool === 'eraser' ? ' on' : '') + '" data-act="v13pentool" data-t="eraser">🧽 지우개</button>' +
+      '<button class="ptool' + (tool === 'laser' ? ' on' : '') + '" data-act="v13pentool" data-t="laser">✨ 레이저</button>' +
+      '<span class="psep"></span>' +
+      ['k', 'r', 'b', 'y'].map(function (c) { return '<button class="psw ' + c + (col === c ? ' on' : '') + '" data-act="v13penc" data-c="' + c + '" aria-label="펜 색 ' + c + '"></button>'; }).join('') +
+      '<span class="psep"></span>' +
+      [1, 2, 3].map(function (n) { return '<button class="pwbtn' + (w === n ? ' on' : '') + '" data-act="v13penw" data-w="' + n + '">' + ['', '얇게', '보통', '굵게'][n] + '</button>'; }).join('') +
+      '<span class="psep"></span>' +
+      '<button class="pwbtn" data-act="v13penundo">↩ 실행 취소</button>' +
+      '<button class="pwbtn" data-act="v13penclear">모두 지우기</button>' +
+      '<span class="pstat">' + (tool === 'laser' ? '✨ 레이저 포인터 — 손을 따라 발광선이 그려지고 1.8초 뒤 서서히 사라집니다 (저장 안 함)' :
+        tool === 'eraser' ? '🧽 지우개 — 문지른 펜 선을 지웁니다' : '✏️ 펜 — 본문 위에 씁니다(스크롤은 끄고 사용). 색·굵기 선택, 스크롤해도 표시 유지') + '</span></div>';
+  }
+  function v13PencilInit(b, ch) {
+    var art = document.getElementById('chapbody'); if (!art) return;
+    var old = document.getElementById('penc'); if (old) old.remove();
+    if (!V.pencil) return;
+    if (!art.style.position) art.style.position = 'relative';
+    var cv = document.createElement('canvas'); cv.id = 'penc'; cv.className = 'penc';
+    cv.width = art.offsetWidth; cv.height = Math.max(art.offsetHeight, art.scrollHeight);
+    cv.style.height = cv.height + 'px';
+    art.appendChild(cv);
+    var all = pencilLoadAll();
+    var raw = all[b.id + ':' + ch] || [];
+    var strokes = raw.map(function (st) {
+      if (Array.isArray(st)) return { c: 'r', w: 2, p: st.map(function (q) { return [q[0], q[1]]; }) };
+      return { c: st.c || 'r', w: st.w || 2, p: (st.p || []).map(function (q) { return [q[0], q[1]]; }) };
+    });
+    var laser = [], laserRaf = 0, drawing = false, mode = '', cur = null;
+    function drawOne(ctx, st, alpha) {
+      if (!st.p || st.p.length < 2) return;
+      var col = PENC[st.c] || PENC.r, lw = PENW[st.w] || 2.8;
+      ctx.save();
+      ctx.globalAlpha = alpha * (st.c === 'y' ? 0.42 : 1);
+      if (st.c === 'y') { lw = lw * 3.2; ctx.lineCap = 'butt'; } else ctx.lineCap = 'round';
+      ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(st.p[0][0] * cv.width, st.p[0][1] * cv.height);
+      for (var i = 1; i < st.p.length; i++) ctx.lineTo(st.p[i][0] * cv.width, st.p[i][1] * cv.height);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function redraw() {
+      var ctx = cv.getContext('2d'); if (!ctx) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      strokes.forEach(function (st) { drawOne(ctx, st, 1); });
+      var now = Date.now(), active = false, before = laser.length;
+      laser = laser.filter(function (ls) { return now - ls.t0 < 1800; });
+      laser.forEach(function (ls) {
+        if (ls.p.length < 2) return;
+        active = true;
+        var age = (now - ls.t0) / 1800;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - age);
+        ctx.strokeStyle = '#ff3b30'; ctx.shadowColor = '#ff3b30'; ctx.shadowBlur = 18;
+        ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(ls.p[0][0] * cv.width, ls.p[0][1] * cv.height);
+        for (var i = 1; i < ls.p.length; i++) ctx.lineTo(ls.p[i][0] * cv.width, ls.p[i][1] * cv.height);
+        ctx.stroke(); ctx.restore();
+      });
+      if (active && !laserRaf) {
+        laserRaf = requestAnimationFrame(function () { laserRaf = 0; redraw(); });
+      } else if (!active && before) {
+        if (!laserRaf) laserRaf = requestAnimationFrame(function () { laserRaf = 0; redraw(); });
+      }
+    }
+    function commit() {
+      var all2 = pencilLoadAll();
+      var s2 = JSON.stringify(strokes);
+      if (s2.length > 400000) { toast('이 장의 펜 기록이 너무 많아 저장하지 못했습니다'); return; }
+      all2[b.id + ':' + ch] = strokes;
+      if (!pencilSaveAll(all2)) toast('펜 기록을 저장하지 못했습니다');
+    }
+    function pos(e) {
+      var r = cv.getBoundingClientRect();
+      return [Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1000) / 1000, Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 1000) / 1000];
+    }
+    function eraseAt(e) {
+      var r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, hit = false;
+      for (var i = strokes.length - 1; i >= 0; i--) {
+        var pts = strokes[i].p, near = false;
+        for (var j = 0; j < pts.length; j++) {
+          var dx = pts[j][0] * r.width - px, dy = pts[j][1] * r.height - py;
+          if (dx * dx + dy * dy < 18 * 18) { near = true; break; }
+        }
+        if (near) { strokes.splice(i, 1); hit = true; }
+      }
+      if (hit) redraw();
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      var tool = V.penTool || 'pen';
+      mode = tool; drawing = true;
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+      if (tool === 'laser') { cur = { p: [pos(e)], t0: Date.now() }; laser.push(cur); redraw(); return; }
+      if (tool === 'eraser') { eraseAt(e); return; }
+      cur = { c: V.penC || 'r', w: V.penW || 2, p: [pos(e)] };
+      strokes.push(cur); redraw();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      e.preventDefault();
+      if (mode === 'eraser') { eraseAt(e); return; }
+      if (!cur) return;
+      cur.p.push(pos(e));
+      if (mode === 'laser') { cur.t0 = Date.now(); }
+      redraw();
+    });
+    function endStroke() {
+      if (!drawing) return;
+      drawing = false;
+      if (mode === 'pen' && cur) { if (cur.p.length < 2) strokes.pop(); commit(); }
+      cur = null; mode = '';
+      redraw();
+    }
+    cv.addEventListener('pointerup', endStroke);
+    cv.addEventListener('pointercancel', endStroke);
+    cv.addEventListener('pointerleave', function () { if (drawing) endStroke(); });
+    if (window.ResizeObserver) {
+      try {
+        if (cv._ro) cv._ro.disconnect();
+        var ro = new ResizeObserver(function () {
+          var w = art.offsetWidth, h = Math.max(art.offsetHeight, art.scrollHeight);
+          if (w === cv.width && h === cv.height) return;
+          cv.width = w; cv.height = h; cv.style.height = h + 'px'; redraw();
+        });
+        ro.observe(art); cv._ro = ro;
+      } catch (e) { }
+    }
+  }
+
+  /* ---------- v13.0 마인드맵 ---------- */
+  var MM = null, MM_TEMPLATES = null;
+  function v13MmTemplates() {
+    if (MM_TEMPLATES) return MM_TEMPLATES;
+    function nd(id, t, x, y, lv) { return { id: id, t: t, x: x, y: y }; }
+    MM_TEMPLATES = {
+      gen1: {
+        title: '창세기 1장 — 창조 구조',
+        nodes: [
+          { id: 'r', t: '창세기 1장 · 창조', x: 500, y: 350 },
+          { id: 'a', t: '1-2절 혼돈과 흑암 위의 영', x: 230, y: 110 },
+          { id: 'b', t: '3-5절 첫째 날 · 빛', x: 500, y: 80 },
+          { id: 'c', t: '6-8절 둘째 날 · 궁창', x: 760, y: 110 },
+          { id: 'd', t: '9-13절 셋째 날 · 땅과 식물', x: 840, y: 280 },
+          { id: 'e', t: '14-19절 넷째 날 · 해 달 별', x: 820, y: 450 },
+          { id: 'f', t: '20-23절 다섯째 날 · 새와 물고기', x: 700, y: 580 },
+          { id: 'g', t: '24-31절 여섯째 날 · 사람', x: 330, y: 590 },
+          { id: 'h', t: '1:26-27 하나님의 형상', x: 150, y: 420 },
+          { id: 'i', t: '2:1-3 안식 · 창조의 완성', x: 500, y: 650 }
+        ],
+        edges: [['r', 'a'], ['r', 'b'], ['r', 'c'], ['r', 'd'], ['r', 'e'], ['r', 'f'], ['r', 'g'], ['r', 'h'], ['r', 'i'], ['h', 'g', 1]]
+      },
+      psa23: {
+        title: '시편 23편 묵상',
+        nodes: [
+          { id: 'r', t: '시편 23편 · 여호와는 나의 목자', x: 500, y: 350 },
+          { id: 'a', t: '1절 부족함이 없다', x: 250, y: 110 },
+          { id: 'b', t: '2절 푸른 초장 · 쉴 만한 물가', x: 520, y: 80 },
+          { id: 'c', t: '3절 영혼을 소생 · 의의 길', x: 780, y: 120 },
+          { id: 'd', t: '4절 사망의 음침한 골짜기', x: 820, y: 360 },
+          { id: 'e', t: '5절 원수 앞의 상 · 넘치는 잔', x: 700, y: 580 },
+          { id: 'f', t: '6절 선하심과 인자하심 · 영원한 집', x: 330, y: 590 }
+        ],
+        edges: [['r', 'a'], ['r', 'b'], ['r', 'c'], ['r', 'd'], ['r', 'e'], ['r', 'f'], ['f', 'a', 1]]
+      },
+      rom: {
+        title: '로마서 복음의 흐름',
+        nodes: [
+          { id: 'r', t: '로마서 · 복음의 흐름', x: 500, y: 350 },
+          { id: 'a', t: '1-3장 모든 사람의 죄', x: 230, y: 120 },
+          { id: 'b', t: '3:21-5장 믿음으로 의롭다 하심', x: 520, y: 85 },
+          { id: 'c', t: '6-8장 성화와 성령', x: 800, y: 140 },
+          { id: 'd', t: '9-11장 이스라엘과 이방인', x: 830, y: 400 },
+          { id: 'e', t: '12-16장 새 생명의 삶', x: 620, y: 600 },
+          { id: 'f', t: '1:16-17 복음은 하나님의 능력', x: 250, y: 560 }
+        ],
+        edges: [['r', 'a'], ['r', 'b'], ['r', 'c'], ['r', 'd'], ['r', 'e'], ['r', 'f'], ['a', 'b'], ['b', 'c'], ['c', 'e']]
+      }
+    };
+    return MM_TEMPLATES;
+  }
+  function mmTpl(id) {
+    var T = v13MmTemplates()[id] || v13MmTemplates().gen1;
+    var o = JSON.parse(JSON.stringify(T));
+    return { title: o.title, nodes: o.nodes, edges: o.edges.map(function (e) { return { a: e[0], b: e[1], r: e[2] ? 1 : 0 }; }), sel: '', linkFrom: '', tpl: id };
+  }
+  function mmBlank() {
+    var lb = v13LastChapter();
+    var t = lb ? (byBook[lb.b].name + ' ' + lb.ch + '장') : '새 주제';
+    return { title: t + ' — 마인드맵', nodes: [{ id: 'r', t: t, x: 500, y: 350 }], edges: [], sel: 'r', linkFrom: '', tpl: 'new' };
+  }
+  function mmLoad() {
+    try { var o = JSON.parse(localStorage.getItem(MMK) || 'null'); if (o && o.nodes && o.nodes.length) return o; } catch (e) { }
+    return mmTpl('gen1');
+  }
+  function mmSave() { try { localStorage.setItem(MMK, JSON.stringify(MM)); } catch (e) { } }
+  function mmLvl() {
+    var lv = {}; if (!MM || !MM.nodes.length) return lv;
+    var root = MM.nodes[0]; lv[root.id] = 0;
+    var adj = {};
+    MM.edges.forEach(function (e) { if (e.r) return; (adj[e.a] = adj[e.a] || []).push(e.b); (adj[e.b] = adj[e.b] || []).push(e.a); });
+    var q = [root.id];
+    while (q.length) { var cur = q.shift(); (adj[cur] || []).forEach(function (n) { if (lv[n] === undefined) { lv[n] = (lv[cur] || 0) + 1; q.push(n); } }); }
+    return lv;
+  }
+  function mmNodeW(n, lvl) { return Math.max(110, String(n.t || '').length * (lvl === 0 ? 19 : 16.5) + 40); }
+  function mmSvgHtml() {
+    if (!MM) MM = mmLoad();
+    var lv = mmLvl(), byId = {}, pos = {};
+    MM.nodes.forEach(function (n) {
+      byId[n.id] = n;
+      var l0 = lv[n.id] === undefined ? 2 : Math.min(lv[n.id], 2);
+      var w0 = mmNodeW(n, l0), h0 = l0 === 0 ? 54 : 44;
+      pos[n.id] = [Math.max(w0 / 2 + 6, Math.min(994 - w0 / 2, n.x)), Math.max(h0 / 2 + 6, Math.min(694 - h0 / 2, n.y))];
+    });
+    var s = '';
+    MM.edges.forEach(function (e) {
+      var a = byId[e.a], b = byId[e.b]; if (!a || !b) return;
+      var pa = pos[e.a], pb = pos[e.b];
+      var mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2;
+      var d = e.r ? ('M' + pa[0] + ',' + pa[1] + ' L' + pb[0] + ',' + pb[1]) : ('M' + pa[0] + ',' + pa[1] + ' Q' + mx + ',' + my + ' ' + pb[0] + ',' + pb[1]);
+      s += '<path class="mmedge' + (e.r ? ' rel' : '') + '" d="' + d + '" stroke="' + (e.r ? '#8a4a8a' : '#a8947a') + '" stroke-width="' + (e.r ? 2.5 : 3) + '" ' + (e.r ? 'stroke-dasharray="8 6"' : '') + ' fill="none"/>';
+    });
+    MM.nodes.forEach(function (n) {
+      var l = lv[n.id] === undefined ? 2 : Math.min(lv[n.id], 2);
+      var w = mmNodeW(n, l), h = l === 0 ? 54 : 44;
+      var fill = l === 0 ? '#7a5c3a' : (l === 1 ? '#fffdf8' : '#f3ece0');
+      if (n.c) fill = n.c;
+      var stroke = l === 0 ? '#5a4128' : (l === 1 ? '#7a5c3a' : '#b58b52');
+      var tcol = l === 0 ? '#fffdf8' : '#2c2721';
+      var p = pos[n.id];
+      s += '<g class="mmnode lvl' + l + (MM.sel === n.id ? ' sel' : '') + '" data-mm="' + esc(n.id) + '" transform="translate(' + p[0] + ',' + p[1] + ')">' +
+        '<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="12" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>' +
+        '<text x="0" y="' + (l === 0 ? 7 : 6) + '" text-anchor="middle" fill="' + (n.c ? '#fffdf8' : tcol) + '" font-size="' + (l === 0 ? 19 : 17) + '" font-weight="700">' + esc(n.t) + '</text></g>';
+    });
+    if (MM.linkFrom && pos[MM.linkFrom]) {
+      var pf = pos[MM.linkFrom];
+      s += '<circle cx="' + pf[0] + '" cy="' + pf[1] + '" r="40" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 6"/>';
+    }
+    return s;
+  }
+  function v13MindmapView() {
+    if (!MM) MM = mmLoad();
+    var T = v13MmTemplates();
+    var html = headBlock({ back: '#/home', kicker: '스터디 · 마인드맵', title: '🧠 마인드맵', sub: '노드를 끌어 배치하고 · 가지를 더하고 · 관계선을 그어 정리합니다 (자동 저장)' });
+    html += '<div class="chips mmtpl" role="group" aria-label="기본 템플릿">' +
+      '<span class="chipinfo">템플릿</span>' +
+      '<button class="chip' + (MM.tpl === 'gen1' ? ' on' : '') + '" data-act="v13mmtpl" data-t="gen1">창세기 1장 창조 구조</button>' +
+      '<button class="chip' + (MM.tpl === 'psa23' ? ' on' : '') + '" data-act="v13mmtpl" data-t="psa23">시편 23편 묵상</button>' +
+      '<button class="chip' + (MM.tpl === 'rom' ? ' on' : '') + '" data-act="v13mmtpl" data-t="rom">로마서 복음의 흐름</button>' +
+      '<button class="chip' + (MM.tpl === 'new' ? ' on' : '') + '" data-act="v13mmtpl" data-t="new">＋ 새 주제</button></div>';
+    html += '<div class="mmwrap"><svg id="mmsvg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="마인드맵">' + mmSvgHtml() + '</svg></div>';
+    html += '<div class="mmbar">' +
+      '<button class="rbtn" data-act="v13mmadd">＋ 가지 추가</button>' +
+      '<button class="rbtn" data-act="v13mmdel">✕ 선택 삭제</button>' +
+      '<button class="rbtn" data-act="v13mmlink">🔗 관계선</button>' +
+      '<span class="psep" style="width:1px;align-self:stretch;background:var(--line)"></span>' +
+      ['c1', 'c2', 'c3', 'c4', 'c5'].map(function (c) { return '<button class="psw ' + c + '" data-act="v13mmcol" data-c="' + c + '" aria-label="노드 색"></button>'; }).join('') +
+      '</div>';
+    html += '<div class="mmedit"><input id="mmtext" type="text" maxlength="40" placeholder="노드를 누르고 이름을 바꾸세요" value="' + esc((MM.nodes.filter(function (n) { return n.id === MM.sel; })[0] || {}).t || '') + '"><button class="btn" data-act="v13mmrename">이름 바꾸기</button></div>';
+    html += '<div class="mmbar" style="margin-top:10px">' +
+      '<button class="rbtn" data-act="v13mmpng">⬇ PNG 내보내기</button>' +
+      '<button class="rbtn" data-act="v13mmjson">⬇ JSON</button>' +
+      '<button class="rbtn" data-act="v13mmimport">⬆ JSON 불러오기</button>' +
+      '<button class="rbtn" data-act="v13mmdelall">🗑 비우기</button>' +
+      '<input type="file" id="mmFile" accept=".json,application/json" style="display:none"></div>';
+    html += '<div class="mmnote">💡 노드를 <b>눌러 선택</b>하고 끌어 배치합니다. <b>＋ 가지 추가</b>는 선택한 노드의 자식으로 붙습니다. <b>🔗 관계선</b>을 누른 뒤 다른 노드를 누르면 점선 관계선이 생깁니다. 모든 변경은 이 기기에 자동 저장됩니다.</div>';
+    return html;
+  }
+  function mmRenderSvg() {
+    var svg = document.getElementById('mmsvg'); if (!svg) return;
+    svg.innerHTML = mmSvgHtml();
+  }
+  function mmSelect(id) {
+    if (!MM) return;
+    if (MM.linkFrom && id && id !== MM.linkFrom) {
+      var ex = MM.edges.some(function (e) { return (e.a === MM.linkFrom && e.b === id) || (e.a === id && e.b === MM.linkFrom); });
+      if (!ex) MM.edges.push({ a: MM.linkFrom, b: id, r: 1 });
+      MM.linkFrom = ''; mmSave(); mmRenderSvg(); toast('관계선을 연결했어요');
+      return;
+    }
+    MM.sel = id || ''; mmSave(); mmRenderSvg();
+    var inp = document.getElementById('mmtext');
+    var n = MM.nodes.filter(function (x) { return x.id === MM.sel; })[0];
+    if (inp && n) inp.value = n.t;
+  }
+  function v13MmMount() {
+    var svg = document.getElementById('mmsvg'); if (!svg) return;
+    var drag = null;
+    function toPt(e) {
+      var r = svg.getBoundingClientRect();
+      return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 700)];
+    }
+    svg.addEventListener('pointerdown', function (e) {
+      var g = e.target.closest ? e.target.closest('.mmnode') : null; if (!g) return;
+      var n = MM.nodes.filter(function (x) { return x.id === g.getAttribute('data-mm'); })[0]; if (!n) return;
+      var p = toPt(e);
+      drag = { id: n.id, dx: n.x - p[0], dy: n.y - p[1], moved: false, x0: e.clientX, y0: e.clientY };
+      try { svg.setPointerCapture(e.pointerId); } catch (er) { }
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) return;
+      drag.moved = true;
+      var n = MM.nodes.filter(function (x) { return x.id === drag.id; })[0]; if (!n) return;
+      var p = toPt(e);
+      n.x = Math.max(40, Math.min(960, p[0] + drag.dx)); n.y = Math.max(30, Math.min(670, p[1] + drag.dy));
+      mmRenderSvg();
+    });
+    function endDrag() {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (d.moved) { mmSave(); }
+      else mmSelect(d.id);
+    }
+    svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+  }
+  function v13MmPng() {
+    var svg = document.getElementById('mmsvg'); if (!svg || !MM) return;
+    var clone = svg.cloneNode(true);
+    clone.setAttribute('width', '1400'); clone.setAttribute('height', '980');
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('x', '0'); bg.setAttribute('y', '0'); bg.setAttribute('width', '1000'); bg.setAttribute('height', '700'); bg.setAttribute('fill', '#fffdf8');
+    clone.insertBefore(bg, clone.firstChild);
+    var ttl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    ttl.setAttribute('x', '24'); ttl.setAttribute('y', '40'); ttl.setAttribute('font-size', '24'); ttl.setAttribute('font-weight', '700'); ttl.setAttribute('fill', '#7a5c3a');
+    ttl.textContent = MM.title || '마인드맵'; clone.appendChild(ttl);
+    var str = new XMLSerializer().serializeToString(clone);
+    var url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = 1400; cv.height = 980;
+      var ctx = cv.getContext('2d'); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, 1400, 980);
+      ctx.drawImage(img, 0, 0, 1400, 980);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (bl) { v13Download(bl, 'mindmap-' + v13Stamp() + '.png'); toast('마인드맵 PNG를 내려받았어요'); });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('PNG를 만들지 못했습니다'); };
+    img.src = url;
+  }
+
+  /* ---------- v13.0 원어 인터리니어 전용 화면 (#/interlinear) ---------- */
+  var ILV_QUICK = [['gen', 1, 1], ['psa', 23, 1], ['isa', 40, 31], ['jhn', 1, 1], ['jhn', 3, 16], ['rom', 8, 28], ['mat', 6, 9], ['php', 4, 13]];
+  function v13InterlinearView() {
+    var parts = parseRoute().parts;
+    var b = byBook[parts[1]] || byBook['gen'];
+    var ch = Math.min(b.ch, Math.max(1, parseInt(parts[2], 10) || 1));
+    var data = BB.done[b.id], nvs = (data && data.ch && data.ch[ch - 1]) ? data.ch[ch - 1].length : 0;
+    var v = Math.max(1, parseInt(parts[3], 10) || 1);
+    if (nvs && v > nvs) v = nvs;
+    var html = headBlock({ back: '#/word', kicker: '원어 · 인터리니어', title: '🔤 원어 인터리니어', sub: '히브리어·헬라어 표제어 + Strong\'s 번호 + 한국어 기본 뜻(자동 번역·검토 전)' });
+    html += '<div class="chips">' + ILV_QUICK.map(function (q) {
+      return '<button class="chip' + (b.id === q[0] && ch === q[1] && v === q[2] ? ' on' : '') + '" data-go="#/interlinear/' + q[0] + '/' + q[1] + '/' + q[2] + '">' + esc(byBook[q[0]].abbr + ' ' + q[1] + ':' + q[2]) + '</button>';
+    }).join('') + '</div>';
+    html += '<div class="search"><span class="ic">🔍</span><input id="ilq" type="search" autocomplete="off" placeholder="구절을 입력해 여세요 (예: 요 3:16, 시 23:1, 창 1:1)"><button class="btn sm" data-act="v13ilgo" style="position:absolute;right:6px;top:50%;transform:translateY(-50%)">열기</button></div>';
+    var prevCh = ch > 1 ? [b.id, ch - 1, 1] : null, nextCh = ch < b.ch ? [b.id, ch + 1, 1] : null;
+    html += '<div class="chapnav"><button class="btn"' + (v > 1 ? ' data-go="#/interlinear/' + b.id + '/' + ch + '/' + (v - 1) + '"' : ' disabled') + '>‹ ' + (v - 1) + '절</button>' +
+      '<button class="btn" data-go="#/interlinear/' + b.id + '/' + ch + '/1">' + esc(b.name + ' ' + ch + '장') + ' 1절</button>' +
+      '<button class="btn"' + (nvs && v < nvs ? ' data-go="#/interlinear/' + b.id + '/' + ch + '/' + (v + 1) + '"' : (nextCh ? ' data-go="#/interlinear/' + nextCh[0] + '/' + nextCh[1] + '/1"' : ' disabled')) + '>' + (nvs && v < nvs ? (v + 1) + '절 ›' : '다음 장 ›') + '</button></div>';
+    html += '<div class="card" id="ilcard" style="padding:14px 14px 10px"><div class="skel"><span class="spin"></span> 원어를 불러오는 중…</div></div>';
+    html += '<div class="actrow"><button class="btn" data-go="#/bible/' + b.id + '/' + ch + '?v=' + v + '">📖 장에서 읽기</button><button class="btn" data-go="#/word">← 원어 탐구</button></div>';
+    html += '<div class="v12note">원어 표제어·번호·정의: Strong\'s Exhaustive Concordance(1890/1894, 공개 도메인) · KJV Strong\'s 태깅(1769, 공개 도메인) · 한국어 기본 뜻: lingard09/bible-original(CC BY 4.0), Strong\'s 영어 정의를 자동 번역한 것으로 <b>검토 전</b>입니다. 본문은 개역한글판(퍼블릭 도메인).</div>';
+    AFTER.push(function () {
+      loadIntro(b).then(function () { }, function () { });
+      loadBook(b).then(function (d) {
+        Promise.all([v13EnsureKo().catch(function () { }), loadKjv(b).catch(function () { })]).then(function () {
+          var raw0 = kjvRaw(b.id, ch, v), nums = [], mm;
+          var re0 = /\{([HG]\d+)\}/g;
+          while ((mm = re0.exec(raw0))) if (nums.indexOf(mm[1]) < 0) nums.push(mm[1]);
+          return v13LoadStrongNums(nums);
+        }).then(function () {
+          var tex = (d.ch[ch - 1] || [])[v - 1] || '';
+          var toks = kjvTokens(kjvRaw(b.id, ch, v));
+          var chips = '';
+          for (var i = 0; i < toks.length; i++) {
+            var tk = toks[i]; if (tk.sp || !tk.n || !tk.n.length) continue;
+            for (var j = 0; j < Math.min(2, tk.n.length); j++) chips += v13IlChip(tk.n[j]);
+          }
+          var box = document.getElementById('ilcard'); if (!box) return;
+          var rows = '';
+          toks.forEach(function (tk) {
+            if (tk.sp) { rows += ' '; return; }
+            var cc = '';
+            (tk.n || []).forEach(function (num) { cc += v13IlChip(num); });
+            if (!cc) cc = '<span class="ilc"><span class="ilk en">' + esc(tk.w) + '</span></span>';
+            rows += cc;
+          });
+          box.innerHTML = '<div class="dh-kick" style="font-size:11px;color:var(--accent);font-weight:800">' + esc(b.name + ' ' + ch + ':' + v) + ' · 개역한글판</div>' +
+            '<p class="serif" style="font-size:17px;line-height:1.8;margin:6px 0 10px">' + esc(tex) + '</p>' +
+            '<div class="v12note" style="margin:0 0 6px">KJV · ' + esc(kjvPlain(kjvRaw(b.id, ch, v))) + '</div>' +
+            (chips ? '<div class="iline" style="padding-left:0">' + rows + '</div>' : '<div class="empty">이 절의 KJV 원어 태깅이 없습니다.</div>') +
+            '<div class="v12note">칩을 누르면 스트롱 사전(정의·한국어 기본 뜻)이 열립니다.</div>';
+        });
+      }, function () { });
+    });
+    return html;
+  }
+  function v13WordTopHtml() {
+    var q = ILV_QUICK.slice(0, 4);
+    return '<section class="card" style="padding:11px 12px;margin:0 0 10px">' +
+      '<div style="font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.04em">🔤 원어 인터리니어 바로 열기</div>' +
+      '<div class="chips" style="padding:6px 0 2px">' + q.map(function (x) {
+        return '<button class="chip" data-go="#/interlinear/' + x[0] + '/' + x[1] + '/' + x[2] + '">' + esc(byBook[x[0]].abbr + ' ' + x[1] + ':' + x[2]) + '</button>';
+      }).join('') + '<button class="chip" data-go="#/interlinear">직접 고르기 ›</button></div>' +
+      '<div class="v12note">스트롱 번호·영어·한국어 뜻 검색은 아래 <b>스트롱 사전</b>에서, 히브리어·헬라어 표제어는 스트롱 사전과 인터리니어에서 크게 볼 수 있습니다.</div></section>';
+  }
+
+  /* ---------- v13.0 장 렌더 직후 후처리 ---------- */
+  function v13ChapterRendered(b, ch) {
+    v13ApplyTpl();
+    if (V13_PENDING.tts) { V13_PENDING.tts = 0; try { ttsPlay(b, ch, 1); } catch (e) { } }
+    if (V.pencil) v13PencilInit(b, ch);
+    if (V.inter) v13InterlinearFill(b, ch);
+    if (V.xrefOn) v13XrefFill(b, ch);
+    if (V.layout > 1) v13BuildWB(b, ch);
+    if (V.dock) v13BuildDock(b, ch);
+    v13FillStrongKo();
+  }
+
+  /* ---------- v13.0 렌더 · 클릭 · 입력 라우팅 ---------- */
+  function v13OnRender(p) {
+    v13ApplyTpl();
+    var chap = p[0] === 'bible' && p[1] && byBook[p[1]] && p[2];
+    document.body.classList.toggle('wb-on', !!(chap && V.layout > 1));
+    document.body.classList.toggle('dock-on', !!(chap && V.dock));
+    if (p[0] !== 'atlas') { v13AtlasStop(); ATLAS.playing = false; }
+    if (p[0] === 'atlas') AFTER.push(v13AtlasMount);
+    if (p[0] === 'mindmap') AFTER.push(v13MmMount);
+    v13FillStrongKo();
+  }
+  document.addEventListener('click', function (e) {
+    if (suppressClick) return;
+    /* 아틀라스 지명 클릭 */
+    var pl = e.target.closest ? e.target.closest('.pl[data-pl]') : null;
+    if (pl && document.getElementById('atlas')) { v13AtlasSelect(parseInt(pl.getAttribute('data-pl'), 10)); return; }
+    var act = e.target.closest('[data-act]'); if (!act) return;
+    var a = act.getAttribute('data-act'); if (!a || a.indexOf('v13') !== 0) return;
+    if (a === 'v13tpl') { v13SetTpl(act.getAttribute('data-v')); return; }
+    if (a === 'v13hub') { v13HubGo(act.getAttribute('data-h')); return; }
+    if (a === 'v13strong') { openStrongSheet(act.getAttribute('data-n')); return; }
+    if (a === 'v13xr') { v13OpenXrefSheet(act.getAttribute('data-c')); return; }
+    if (a === 'v13inter') {
+      V.inter = !V.inter; saveV(); render({ keepScroll: true });
+      toast(V.inter ? '원어 인터리니어를 펼쳤어요' : '원어 인터리니어를 접었어요'); return;
+    }
+    if (a === 'v13xref') {
+      V.xrefOn = !V.xrefOn; saveV(); render({ keepScroll: true });
+      toast(V.xrefOn ? '관주를 표시합니다' : '관주를 껐어요'); return;
+    }
+    if (a === 'v13dock') {
+      V.dock = !V.dock; saveV(); render({ keepScroll: true });
+      toast(V.dock ? '분할 도크 — 아래 패널에서 원어·관주·노트·사전·지도를 봅니다' : '분할 도크를 닫았어요'); return;
+    }
+    if (a === 'v13layout') {
+      V.layout = V.layout === 1 ? 2 : (V.layout === 2 ? 3 : 1);
+      saveV(); render({ keepScroll: true });
+      toast(V.layout === 1 ? '1단 — 기본 읽기' : (V.layout === 2 ? '2단 — 성경 | 병렬 성경' : '3단 — 성경 | 병렬 | 보조 패널 (넓은 화면)'));
+      return;
+    }
+    if (a === 'v13sync') {
+      V.sync = !(V.sync !== false); saveV();
+      if (V.sync) WB2 = { kind: 'kjv', b: '', ch: 0 };
+      v13RefreshWB(); toast(V.sync ? '함께 넘기기 켜짐 — 패널이 본문 장을 따라갑니다' : '함께 넘기기 꺼짐 — 이 패널은 따로 넘깁니다'); return;
+    }
+    if (a === 'v13aux') { V.auxTab = act.getAttribute('data-t') || 'bg'; saveV(); v13RefreshWB(); return; }
+    if (a === 'v13docktab') { V.dockTab = act.getAttribute('data-t') || 'xref'; saveV(); var c = v13MainChapter(); if (c) v13BuildDock(c.b, c.ch); return; }
+    if (a === 'v13ilgo') { var iq = document.getElementById('ilq'); var r = parseRef(iq && iq.value); if (!r) { toast('구절 형식을 확인하세요 (예: 요 3:16)'); return; } goTo('#/interlinear/' + r.book.id + '/' + r.ch + '/' + (r.v || 1)); return; }
+    /* 아틀라스 */
+    if (a === 'v13amode') { ATLAS.mode = act.getAttribute('data-m') || 'bible'; var w = document.getElementById('atlaswrap'); if (w) w.className = 'atlaswrap mode-' + ATLAS.mode + (ATLAS.pen ? ' pen' : ''); return; }
+    if (a === 'v13aroute') {
+      var rid = act.getAttribute('data-r') || '';
+      v13AtlasStop();
+      ATLAS.route = (ATLAS.route === rid) ? '' : rid; ATLAS.step = -1; ATLAS.playing = false; ATLAS.sel = '';
+      render({ keepScroll: true }); return;
+    }
+    if (a === 'v13apick') {
+      var ix = parseInt(act.getAttribute('data-i'), 10) || 0;
+      var rs = document.getElementById('atlasres'); if (rs) { rs.classList.remove('on'); rs.innerHTML = ''; }
+      ATLAS.route = ''; ATLAS.step = -1; ATLAS.playing = false;
+      var rr = document.getElementById('atlasroute'); if (rr) rr.innerHTML = '';
+      v13AtlasSelect(ix); return;
+    }
+    if (a === 'v13az') {
+      var d = act.getAttribute('data-d'), vb = ATLAS.vb.slice();
+      if (d === 'reset') vb = [0, 0, 4300, 1900];
+      else {
+        var f = d === 'in' ? 0.78 : 1.28;
+        var cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2, w2 = Math.max(420, Math.min(4300, vb[2] * f)), h2 = vb[3] * f;
+        vb = [cx - w2 / 2, cy - h2 / 2, w2, h2];
+      }
+      v13AtlasApplyVB(v13AtlasSvgEl(), vb); return;
+    }
+    if (a === 'v13apen') {
+      ATLAS.pen = !ATLAS.pen;
+      var w2 = document.getElementById('atlaswrap'); if (w2) w2.classList.toggle('pen', ATLAS.pen);
+      var ab = document.getElementById('apenBtn'); if (ab) ab.classList.toggle('on', ATLAS.pen);
+      toast(ATLAS.pen ? '지도 위 펜 — 지도에 손으로 표시합니다' : '지도 펜을 껐어요'); return;
+    }
+    if (a === 'v13ainkclear') { ATLAS.ink = []; var ink = document.getElementById('atlasink'); if (ink) ink.innerHTML = ''; toast('지도 펜 표시를 지웠어요'); return; }
+    if (a === 'v13afollow') {
+      var R = v13RouteById(ATLAS.route); if (!R) return;
+      if (ATLAS.playing) { v13AtlasStop(); act.textContent = '▶ 이어 따라가기'; return; }
+      ATLAS.playing = true; act.textContent = '⏸ 멈추기';
+      var start = (ATLAS.step + 1 >= R.steps.length) ? 0 : Math.max(0, ATLAS.step + 1);
+      v13AtlasStepShow(start); return;
+    }
+    if (a === 'v13astep') {
+      var i = parseInt(act.getAttribute('data-i'), 10) || 0;
+      v13AtlasStop(); ATLAS.playing = false; var fb = document.getElementById('followBtn'); if (fb) fb.textContent = '▶ 따라가기';
+      v13AtlasStepShow(i); return;
+    }
+    if (a === 'v13mapmm') {
+      var p2 = BC.atlas.places[parseInt(act.getAttribute('data-i'), 10) || 0]; if (!p2) return;
+      if (!MM) MM = mmLoad();
+      var idn = 'p' + Date.now().toString(36);
+      var root = MM.nodes[0];
+      MM.nodes.push({ id: idn, t: p2.ko, x: Math.min(900, root.x + 220), y: Math.min(640, root.y + (MM.nodes.length % 5 - 2) * 64) });
+      MM.edges.push({ a: root.id, b: idn, r: 0 }); mmSave();
+      toast('마인드맵에 “' + p2.ko + '”를 넣었어요'); goTo('#/mindmap'); return;
+    }
+    /* 펜 */
+    if (a === 'v13pentool') { V.penTool = act.getAttribute('data-t') || 'pen'; saveV(); render({ keepScroll: true }); return; }
+    if (a === 'v13penc') { V.penC = act.getAttribute('data-c') || 'r'; saveV(); render({ keepScroll: true }); return; }
+    if (a === 'v13penw') { V.penW = parseInt(act.getAttribute('data-w'), 10) || 2; saveV(); render({ keepScroll: true }); return; }
+    if (a === 'v13penundo') {
+      var pc = v12CurChapter(); if (!pc) return;
+      var allp = pencilLoadAll(), arr = allp[pc.b.id + ':' + pc.ch] || [];
+      if (!arr.length) { toast('되돌릴 펜 기록이 없어요'); return; }
+      arr.pop(); allp[pc.b.id + ':' + pc.ch] = arr; pencilSaveAll(allp); v13PencilInit(pc.b, pc.ch); toast('마지막 선을 되돌렸어요'); return;
+    }
+    if (a === 'v13penclear') {
+      var pc2 = v12CurChapter(); if (!pc2) return;
+      var allp2 = pencilLoadAll(); delete allp2[pc2.b.id + ':' + pc2.ch]; pencilSaveAll(allp2);
+      v13PencilInit(pc2.b, pc2.ch); toast('이 장의 펜 기록을 지웠어요'); return;
+    }
+    /* 마인드맵 */
+    if (a === 'v13mmtpl') {
+      var t = act.getAttribute('data-t');
+      MM = t === 'new' ? mmBlank() : mmTpl(t); mmSave(); render({ keepScroll: true });
+      toast(t === 'new' ? '새 마인드맵 — 중심 노드의 이름을 바꿔 시작하세요' : '템플릿: ' + MM.title); return;
+    }
+    if (a === 'v13mmadd') {
+      if (!MM) MM = mmLoad();
+      var sel = MM.nodes.filter(function (n) { return n.id === MM.sel; })[0] || MM.nodes[0];
+      var kids = MM.edges.filter(function (e) { return e.a === sel.id && !e.r; }).length;
+      var nid = 'n' + Date.now().toString(36);
+      var kx = sel.x + 190, ky = Math.max(40, Math.min(660, sel.y + (kids % 2 === 0 ? 1 : -1) * (60 + Math.floor(kids / 2) * 56)));
+      if (kx > 880) kx = sel.x - 190;
+      MM.nodes.push({ id: nid, t: '새 가지', x: kx, y: ky });
+      MM.edges.push({ a: sel.id, b: nid, r: 0 });
+      MM.sel = nid; mmSave(); render({ keepScroll: true });
+      var inp = document.getElementById('mmtext'); if (inp) { inp.focus(); inp.select(); }
+      return;
+    }
+    if (a === 'v13mmdel') {
+      if (!MM) return;
+      if (!MM.sel || MM.sel === MM.nodes[0].id) { toast('중심 노드는 지울 수 없습니다'); return; }
+      MM.nodes = MM.nodes.filter(function (n) { return n.id !== MM.sel; });
+      MM.edges = MM.edges.filter(function (e) { return e.a !== MM.sel && e.b !== MM.sel; });
+      MM.sel = MM.nodes[0].id; mmSave(); render({ keepScroll: true }); toast('노드를 지웠어요'); return;
+    }
+    if (a === 'v13mmlink') {
+      if (!MM) return;
+      if (!MM.sel) { toast('먼저 연결을 시작할 노드를 누르세요'); return; }
+      MM.linkFrom = MM.linkFrom ? '' : MM.sel; mmRenderSvg();
+      toast(MM.linkFrom ? '연결할 다른 노드를 누르세요' : '관계선 연결을 취소했어요'); return;
+    }
+    if (a === 'v13mmcol') {
+      var COL = { c1: '#7a5c3a', c2: '#2f6b4f', c3: '#4a5fa0', c4: '#a0522d', c5: '#8a4a8a' };
+      var cc = act.getAttribute('data-c');
+      if (MM && MM.sel) {
+        var nn = MM.nodes.filter(function (n) { return n.id === MM.sel; })[0];
+        if (nn) { nn.c = COL[cc] || ''; }
+      }
+      mmSave(); mmRenderSvg(); return;
+    }
+    if (a === 'v13mmrename') {
+      var inp2 = document.getElementById('mmtext'); if (!MM || !MM.sel || !inp2) return;
+      var v2 = String(inp2.value || '').trim().slice(0, 40); if (!v2) return;
+      var n2 = MM.nodes.filter(function (n) { return n.id === MM.sel; })[0]; if (!n2) return;
+      n2.t = v2; mmSave(); mmRenderSvg(); toast('이름을 바꿨어요'); return;
+    }
+    if (a === 'v13mmpng') { v13MmPng(); return; }
+    if (a === 'v13mmjson') {
+      if (!MM) return;
+      v13Download(new Blob([JSON.stringify(MM, null, 1)], { type: 'application/json' }), 'mindmap-' + v13Stamp() + '.json');
+      toast('마인드맵 JSON을 내려받았어요'); return;
+    }
+    if (a === 'v13mmimport') { var f = document.getElementById('mmFile'); if (f) f.click(); return; }
+    if (a === 'v13mmdelall') { MM = { title: '새 마인드맵', nodes: [{ id: 'r', t: '새 주제', x: 500, y: 350 }], edges: [], sel: 'r', linkFrom: '', tpl: 'new' }; mmSave(); render({ keepScroll: true }); toast('마인드맵을 비웠어요'); return; }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.id === 'atlasq') {
+      var q = String(t.value || '').trim().toLowerCase(), box = document.getElementById('atlasres');
+      if (!box) return;
+      if (!q) { box.classList.remove('on'); box.innerHTML = ''; return; }
+      var A = BC.atlas; if (!A) return;
+      var hits = [];
+      for (var i = 0; i < A.places.length && hits.length < 9; i++) {
+        var p = A.places[i];
+        if ((p.ko || '').toLowerCase().indexOf(q) >= 0 || (p.en || '').toLowerCase().indexOf(q) >= 0 || (p.mod || '').toLowerCase().indexOf(q) >= 0 || (p.dk || []).join(' ').toLowerCase().indexOf(q) >= 0) hits.push(i);
+      }
+      box.innerHTML = hits.length ? hits.map(function (ix) {
+        var p2 = A.places[ix];
+        return '<button data-act="v13apick" data-i="' + ix + '"><b>' + esc(p2.ko) + '</b><span>' + esc(p2.en) + (p2.mod ? ' · ' + esc(p2.mod) : '') + '</span></button>';
+      }).join('') : '<button><span>‘' + esc(t.value) + '’에 해당하는 지명이 없습니다.</span></button>';
+      box.classList.add('on');
+      return;
+    }
+    if (t && t.id === 'auxdictq') { AUXQ = t.value; debounceQ('auxdict', function () { v13AuxDictList(); }); return; }
+    if (t && t.id === 'mmtext') { return; }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t) return;
+    if (t.id === 'wb2book') {
+      var mc = v13MainChapter(); if (!mc) return;
+      if (t.value === 'kjv') { WB2 = { kind: 'kjv', b: '', ch: 0 }; V.sync = true; }
+      else { WB2 = { kind: 'ko', b: t.value, ch: 1 }; V.sync = false; }
+      saveV(); v13FillSide2(mc.b, mc.ch);
+      toast(V.sync ? '함께 넘기기 — KJV 같은 장' : byBook[t.value].name + ' 1장 (따로 넘김)');
+      return;
+    }
+    if (t.id === 'wb2ch') {
+      WB2.ch = parseInt(t.value, 10) || 1; v13RefreshWB(); return;
+    }
+    if (t.id === 'mmFile') {
+      var f = t.files && t.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var o = JSON.parse(String(rd.result || ''));
+          if (!o || !o.nodes || !o.nodes.length) throw new Error('bad');
+          MM = { title: o.title || '불러온 마인드맵', nodes: o.nodes, edges: (o.edges || []).map(function (e) { return { a: e.a, b: e.b, r: e.r ? 1 : 0 }; }), sel: '', linkFrom: '', tpl: 'import' };
+          mmSave(); render({ keepScroll: true }); toast('마인드맵 JSON을 불러왔어요');
+        } catch (er) { toast('마인드맵 JSON을 읽을 수 없습니다'); }
+      };
+      rd.readAsText(f); t.value = '';
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'ilq' && e.key === 'Enter') {
+      var r = parseRef(e.target.value); if (!r) { toast('구절 형식을 확인하세요 (예: 요 3:16)'); return; }
+      goTo('#/interlinear/' + r.book.id + '/' + r.ch + '/' + (r.v || 1));
+    }
+    if (e.target && e.target.id === 'mmtext' && e.key === 'Enter') {
+      var btn = document.querySelector('[data-act="v13mmrename"]'); if (btn) btn.click();
+    }
+  });
+  /* 헤더 템플릿 버튼 · 상단 메뉴 (본문 중심 템플릿) */
+  (function () {
+    var tb = document.getElementById('tplBtn');
+    if (tb) tb.addEventListener('click', function () { v13SetTpl(V.tpl === 'text' ? 'std' : 'text'); });
+    v13ApplyTpl();
+  })();
+  function v13AboutHtml() {
+    return '<h3>8. 스터디 워크벤치 자료(v13)와 라이선스</h3>' +
+      '<p class="block"><b>성경지도 아틀라스</b>: 지명 좌표·현대 지명·출현 구절은 <b>OpenBible.info Bible-Geocoding-Data</b>(CC BY 4.0, https://github.com/openbibleinfo/Bible-Geocoding-Data)를 사용했습니다. 해안선·강·호수 지형은 <b>Natural Earth</b> 1:50m 공개 도메인 데이터를 지도 범위(동경 10°~53°, 북위 25.5°~44.5°)로 잘라 단순화했습니다. 지명 설명은 본 앱이 개역한글 본문과 정통 지리·배경 자료를 근거로 직접 작성했습니다. 지명 위치는 실제 좌표를 쓰지만 고대 지명의 현대 위치는 학계에 이견이 있는 곳이 있어(시내산·골고다·가데스바네아 등) “추정 위치”로 표시했습니다. 여정 노선은 성경 본문의 이동 순서를 요약한 것입니다.</p>' +
+      '<p class="block"><b>관주(상호참조)</b>: <b>CrossReferences.org</b>의 성경 상호참조 데이터를 사용했습니다. 이는 Treasury of Scripture Knowledge(TSK)를 바탕으로 재정리된 <b>CC0 1.0(공개 도메인)</b> 데이터입니다(https://github.com/CrossReferences-org/bible-cross-references). 절마다 최대 12개의 상호참조를 담았고, 66권 1,189장 31,102절 중 29,031절에 관주가 있습니다. 참조 방향과 배열은 원 데이터를 따랐으며 앱이 임의로 추론한 참조는 없습니다.</p>' +
+      '<p class="block"><b>원어 한국어 기본 뜻</b>: <b>lingard09/bible-original</b>(CC BY 4.0, https://github.com/lingard09/bible-original)의 Strong 번호별 한국어 기본 뜻(히브리어 8,632항목·헬라어 5,430표제어)을 인터리니어와 스트롱 사전에 붙였습니다. 이 한국어 뜻은 Strong\'s 영어 정의를 바탕으로 <b>자동 번역된 것으로 검토 전</b>입니다. 성경 해석의 권위로 삼지 말고, 원어 글자(표제어)와 Strong\'s 원문 정의·정통 어휘 사전(BDB·HALOT·BDAG·TDNT)으로 확인하세요.</p>' +
+      '<p class="block"><b>마인드맵·워크벤치</b>: 마인드맵과 분할 패널 설정은 이 기기의 브라우저 저장소에만 저장됩니다. 마인드맵 기본 템플릿 3개(창세기 1장·시편 23편·로마서 복음의 흐름)는 본 앱이 성경 본문 구조를 요약해 만들었습니다.</p>';
+  }
 
   /* ---------- boot ---------- */
   window.addEventListener('hashchange', function () {
