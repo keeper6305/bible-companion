@@ -33,7 +33,8 @@
     bg: ['data/b1.js', 'data/b2.js'],
     word: ['data/words.js', 'data/w2.js', 'data/w3.js', 'data/w4.js'],
     per: ['data/c1.js', 'data/c2.js', 'data/c3.js', 'data/c4.js', 'data/c5.js', 'data/c6.js',
-      'data/c7.js', 'data/c8.js', 'data/c9.js', 'data/c10.js', 'data/c11.js', 'data/c12.js']
+      'data/c7.js', 'data/c8.js', 'data/c9.js', 'data/c10.js', 'data/c11.js', 'data/c12.js'],
+    v12bg: ['data/v12bg.js']
   };
   var LAZY_AT = {}, LAZY_P = {};
   function lazyOne(src) {
@@ -319,11 +320,24 @@
   var PLAN_CACHE = {};
   function courseById(id) {
     for (var i = 0; i < COURSES.length; i++) { if (COURSES[i].id === id) return COURSES[i]; }
+    if (id === 'custom' && V.custom) {
+      return { id: 'custom', name: V.custom.name || '맞춤 코스', short: V.custom.name || '맞춤 코스', days: V.custom.days,
+        books: V.custom.books.slice(), note: '내가 만든 맞춤 코스', soft: 1 };
+    }
     return null;
   }
   function courseChapters(c) {
+    if (c.id === 'custom') {
+      var outc = [];
+      (c.books || []).forEach(function (bid) { var bc = byBook[bid]; if (bc) for (var j = 1; j <= bc.ch; j++) outc.push(bid + ':' + j); });
+      return outc;
+    }
     if (PLAN_CACHE[c.id + ':list']) return PLAN_CACHE[c.id + ':list'];
     var out = [];
+    if (c.order) {
+      c.order.forEach(function (bid) { var bo = byBook[bid]; if (bo) for (var j = 1; j <= bo.ch; j++) out.push(bid + ':' + j); });
+      return (PLAN_CACHE[c.id + ':list'] = out);
+    }
     BOOKS.forEach(function (b) {
       if (c.books && c.books.indexOf(b.id) < 0) return;
       if (c.test && c.test !== 'ALL' && b.t !== c.test) return;
@@ -333,6 +347,18 @@
   }
   /* 장 목록을 N일로 고르게 나눈다 — 나머지는 앞쪽 날에 하나씩 더 붙여 마지막 날이 비지 않게 */
   function courseDays(c) {
+    if (c.fixed) {
+      /* 고정 일정표(맥체인 1842): 하루하루의 본문이 정해져 있다 — data/plans.js */
+      if (PLAN_CACHE[c.id + ':days']) return PLAN_CACHE[c.id + ':days'];
+      var fx = (BC.v12plans && BC.v12plans[c.id]) || [];
+      return (PLAN_CACHE[c.id + ':days'] = fx);
+    }
+    if (c.id === 'custom') {
+      var cl = courseChapters(c), cb = Math.floor(cl.length / c.days), cr = cl.length % c.days;
+      var cd = [], ck = 0;
+      for (var dd = 0; dd < c.days; dd++) { var cn = cb + (dd < cr ? 1 : 0); cd.push(cl.slice(ck, ck + cn)); ck += cn; }
+      return cd;
+    }
     if (PLAN_CACHE[c.id + ':days']) return PLAN_CACHE[c.id + ':days'];
     var list = courseChapters(c);
     var base = Math.floor(list.length / c.days), rem = list.length % c.days;
@@ -619,7 +645,7 @@
           return '<button class="pcc' + (c.id === 'year' ? ' wide' : '') + '" data-act="setcourse" data-c="' + c.id + '">' +
             '<b>' + esc(c.short) + (c.soft ? ' <i class="psoft">완만</i>' : '') + '</b>' +
             '<span>' + n.toLocaleString() + '장 · 하루 ' + (Math.round(n / c.days * 10) / 10) + '장</span></button>';
-        }).join('') + '</div></section>';
+        }).join('') + '<button class="pcc wide" data-act="v12custom"><b>➕ 맞춤 코스</b><span>권과 기간을 내가 정하기</span></button></div></section>';
     }
     var p = st.p, s = planStatus(st);
     return '<section class="card plancard on" id="plancard">' +
@@ -642,7 +668,7 @@
     var st = planInfo();
     if (!st) {
       return '<div class="planstrip" id="planstrip"><button class="psh" data-act="plansheet">' +
-        '<b>📅 통독 코스</b><span>7종 · 복음서·신약·시편·지혜서·1년</span></button></div>';
+        '<b>📅 통독 코스</b><span>' + COURSES.length + '종 · 맥체인·역사순·주제별</span></button></div>';
     }
     var s = planStatus(st), ps = planStreak(st);
     return '<div class="planstrip" id="planstrip">' +
@@ -705,13 +731,13 @@
       (st.behind > 0 ? '<button class="btn primary" data-act="catchup">오늘로 당겨오기</button>' : '') +
       (st.next ? '<button class="btn" data-go="' + chRef(st.next).href + '">오늘 분량 이어 읽기</button>' : '') +
       '<button class="btn" data-act="planclear">코스 그만두기</button></div>' : '';
-    var rows = '<div class="slabel">코스 고르기 · 7종</div>' + COURSES.map(function (c) {
+    var rows = '<div class="slabel">코스 고르기 · ' + COURSES.length + '종</div>' + COURSES.map(function (c) {
       var n = courseChapters(c).length;
       return '<button class="prow' + (cur === c.id ? ' on' : '') + '" data-act="setcourse" data-c="' + c.id + '">' +
         '<span class="pmain"><b>' + esc(c.name) + (c.soft ? ' <i class="psoft">완만</i>' : '') +
         (c.id === rec.c.id && cur !== c.id ? ' <i class="prec">추천</i>' : '') + (cur === c.id ? ' ✓' : '') + '</b><span>' + esc(c.note) + '</span></span>' +
         '<span class="pmeta2">' + n.toLocaleString() + '장 · ' + c.days + '일<br>하루 ' + (Math.round(n / c.days * 10) / 10) + '장</span></button>';
-    }).join('');
+    }).join('') + v12CustomRowHtml(cur);
     var body = strip + status + paceLineHtml() + acts +
       '<p class="sblock sub" style="margin-bottom:12px">오늘 배정은 시작일로 계산합니다. 밀린 날은 ‘오늘로 당겨오기’로 오늘로 옮기며, 건너뛴 장은 읽은 것으로 치지 않습니다.</p>' +
       rows;
@@ -1073,8 +1099,10 @@
       '<button class="btn" data-act="note" data-ref="' + bref + '">📝 묵상 노트</button>' +
       (kid ? '<button class="btn" data-go="#/verse/' + kid + '">📖 해설</button>' : '') +
       '</div>' +
+      '<div id="v12il" class="ilbox"></div>' +
       '<div class="src">원어 뜻과 용례는 BDB·HALOT·BDAG·TDNT와 표준 주석의 어휘 논의를 따랐습니다. 본문 복사 시 출처(개역한글판・퍼블릭 도메인)를 함께 넣습니다.</div>';
     openSheetRaw(sheetShell(b.name + ' ' + ch + ':' + v, b.name + ' ' + ch + '장 ' + v + '절 · 원어와 뜻', body));
+    v12Interlinear(b, ch, v);
     /* 절 시트를 한 번이라도 열었다면 ‘절을 탭하면 도구가 열린다’는 안내는 할 일을 마쳤다 */
     markTipSeen();
   }
@@ -1638,6 +1666,7 @@
     var st = listState.bg;
     return '<section class="hero" style="padding-bottom:8px"><h1>시대·문화 배경</h1>' +
       '<p class="lead">본문이 쓰이고 읽히던 세계의 관습과 제도로 들어갑니다. 배경을 알면 본문의 무게가 달라집니다.</p></section>' +
+      v12BgLinksHtml() +
       '<div class="search"><span class="ic">🔍</span><input id="lq" type="search" autocomplete="off" placeholder="배경 주제 검색 (예: 안식일, 환대, 세리)" value="' + esc(st.q) + '"></div>' +
       '<div class="chips">' + ERAS.map(function (e) {
         return '<button class="chip ' + (st.era === e ? 'on' : '') + '" data-f="bg:era:' + esc(e) + '">' + esc(e) + '</button>';
@@ -1682,6 +1711,7 @@
 
     return '<section class="hero" style="padding-bottom:8px"><h1>원어 탐구</h1>' +
       '<p class="lead">번역으로는 다 담기지 않는 히브리어·헬라어 단어들의 결을 살펴봅니다.</p></section>' +
+      v12WordLinksHtml() +
       '<div class="search"><span class="ic">🔍</span><input id="lq" type="search" autocomplete="off" placeholder="단어 검색 (예: 헤세드, 은혜)" value="' + esc(st.q) + '"></div>' +
       '<div class="chips">' + ['전체', '히브리어', '헬라어'].map(function (l) {
         return '<button class="chip ' + (st.lang === l ? 'on' : '') + '" data-f="word:lang:' + esc(l) + '">' + esc(l) + '</button>';
@@ -1703,6 +1733,7 @@
       html += '<div class="sec-h">이 단어로 읽는 상황</div><div class="related">' + sitChips(w.related) + '</div>';
     }
     html += srcLine(w.sources);
+    html += v12WordStrongLink(w);
     html += '<div class="actrow"><button class="btn" data-act="bm" data-bm="word:' + w.id + '">' + (isBm('word:' + w.id) ? '★ 북마크됨' : '☆ 북마크') + '</button>' +
       '<button class="btn" data-act="note" data-ref="word:' + w.id + '">📝 노트</button></div>';
     return html;
@@ -2511,7 +2542,10 @@
       return;
     }
 
-    if (!p.length || p[0] === 'home') {
+    var v12r = v12Route(p, r.q);
+    if (v12r) {
+      html = v12r.html; if (v12r.tab) tab = v12r.tab; detail = !!v12r.detail;
+    } else if (!p.length || p[0] === 'home') {
       html = viewHome();
     } else if (p[0] === 'sit' && byId.sit[p[1]]) {
       html = viewSit(byId.sit[p[1]]); tab = 'home'; detail = true;
@@ -2578,7 +2612,7 @@
   function isRootRoute(h) {
     var p = String(h || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
     if (!p.length) return true;
-    if (p.length === 1) return ['home', 'bible', 'bg', 'word', 'per', 'notes'].indexOf(p[0]) >= 0;
+    if (p.length === 1) return ['home', 'bible', 'bg', 'word', 'per', 'notes', 'strong', 'dict', 'chrono', 'feast', 'genealogy', 'intertest', 'harmony', 'memory', 'card'].indexOf(p[0]) >= 0;
     return false;
   }
   function parentRoute(h) {
@@ -2587,6 +2621,9 @@
     if (p[0] === 'verse') return '#/bible';
     if (p[0] === 'edit') return '#/notes';
     if (p[0] === 'search') return '#/home';
+    if (p[0] === 'strong') return '#/strong';
+    if (p[0] === 'dict') return '#/dict';
+    if (p[0] === 'harmony') return '#/harmony';
     return '#/home';
   }
   /* 모든 화면 이동은 해시 이동으로 하고, 브라우저 뒤로가기는 실제 히스토리를 따라간다.
@@ -3807,6 +3844,509 @@
       var f = e.target.files && e.target.files[0];
       if (f) ownImportFile(f);
       e.target.value = '';
+    }
+  });
+
+  /* ======================================================================
+     v12.1 — 스터디 성경 · B단계: 스트롱 사전·인터리널 · 성경 사전 · 배경 자료 확장 · 통독 플랜 확장
+     ====================================================================== */
+
+  /* ---------- 원어 109단어 ↔ 스트롱 번호 연결 (기존 원어 사전과 스트롱 사전을 잇는다) ---------- */
+  var WORD_STRONG = {
+    hesed: 'H2617', shalom: 'H7965', emunah: 'H530', qavah: 'H6960', yirah: 'H3374', hokmah: 'H2451',
+    ruach: 'H7307', berith: 'H1285', nephesh: 'H5315', teshuvah: 'H8666', agape: 'G26', charis: 'G5485',
+    pistis: 'G4102', elpis: 'G1680', metanoia: 'G3341', kairos: 'G2540', dikaiosyne: 'G1343', ekklesia: 'G1577',
+    doulos: 'G1401', euangelion: 'G2098', makarios: 'G3107', hypomone: 'G5281', epithymia: 'G1939',
+    egkrateia: 'G1466', huiothesia: 'G5206', mamona: 'G3126', kadosh: 'H6918', ava: 'G5', yada: 'H3045',
+    bara: 'H1254', tsedeq: 'H6664', mishpat: 'H4941', torah: 'H8451', anav: 'H6035', nachalah: 'H5159',
+    kippur: 'H3725', shema: 'H8085', marah: 'H4784', yeshuah: 'H3444', dabar: 'H1697', emet: 'H571',
+    kabod: 'H3519', logos: 'G3056', koinonia: 'G2842', soteria: 'G4991', charisma: 'G5486', dioko: 'G1377',
+    eirene: 'G1515', martys: 'G3144', parakletos: 'G3875', anastasis: 'G386', zoe: 'G2222', pneuma: 'G4151',
+    kerygma: 'G2782', mysterion: 'G3466', tapeinophrosyne: 'G5012', makrothymia: 'G3115', tselem: 'H6754',
+    dam: 'H1818', mizbeach: 'H4196', kohen: 'H3548', avodah: 'H5656', ebed: 'H5650', goel: 'H1350',
+    nabi: 'H5030', mashiach: 'H4899', racham: 'H7355', tehillah: 'H8416', selah: 'H5542', shem: 'H8034',
+    olam: 'H5769', shofar: 'H7782', bechor: 'H1060', qahal: 'H6951', tsaddiq: 'H6662', basileia: 'G932',
+    parousia: 'G3952', aletheia: 'G225', phos: 'G5457', meno: 'G3306', pleroma: 'G4138', soma: 'G4983',
+    dynamis: 'G1411', eusebeia: 'G2150', episkopos: 'G1985', nomos: 'G3551', hilasterion: 'G2435',
+    kardia: 'G2588', sarx: 'G4561', psyche: 'G5590', hamartia: 'G266', aphesis: 'G859', krisis: 'G2920',
+    hagios: 'G40', doxa: 'G1391', sozo: 'G4982', dikaios: 'G1342', amen: 'G281', prophetes: 'G4396',
+    apostolos: 'G652', presbyteros: 'G4245', diakonos: 'G1249', aion: 'G165', skotia: 'G4653', anothen: 'G509',
+    lev: 'H3820', ktisis: 'G2937', mesites: 'G3316'
+  };
+  var STRONG_WORD = {};
+  Object.keys(WORD_STRONG).forEach(function (k) { STRONG_WORD[WORD_STRONG[k]] = k; });
+
+  /* ---------- 스트롱 사전 로더 (번호 1000단위 청크 · 지연 로딩) ---------- */
+  var STR = { chunk: {}, done: {}, all: null, allP: null };
+  var STR_FILES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+  function strongNum(n) { return String(n == null ? '' : n).toUpperCase().replace(/[^HG0-9]/g, ''); }
+  function strongChunkFile(k) {
+    k = strongNum(k);
+    var num = parseInt(k.slice(1), 10) || 0;
+    var c = Math.floor((num - 1) / 1000) + 1;
+    if (c < 1) c = 1;
+    return k.charAt(0).toLowerCase() + c;
+  }
+  function strongLoadFile(f) {
+    if (STR.done[f]) return Promise.resolve(STR.done[f]);
+    if (STR.chunk[f]) return STR.chunk[f];
+    var p = fetch('./data/strongs/' + f + '.json', { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) { STR.done[f] = d; return d; }, function (e) { delete STR.chunk[f]; throw e; });
+    STR.chunk[f] = p;
+    return p;
+  }
+  function strongLoad(num) { return strongLoadFile(strongChunkFile(num)); }
+  function strongEntry(num) {
+    var k = strongNum(num), f = strongChunkFile(k), d = STR.done[f];
+    if (!d) return null;
+    var e = d[String(parseInt(k.slice(1), 10))];
+    if (!e) return null;
+    return { num: k, lemma: e[0] || '', xlit: e[1] || '', pron: e[2] || '', desc: e[3] || '' };
+  }
+  function strongLoadAll() {
+    if (STR.all) return Promise.resolve(STR.all);
+    if (STR.allP) return STR.allP;
+    STR.allP = Promise.all(STR_FILES.map(strongLoadFile)).then(function (chunks) {
+      var list = [];
+      STR_FILES.forEach(function (f, i) {
+        var d = chunks[i], pre = f.charAt(0).toUpperCase();
+        Object.keys(d).forEach(function (k) {
+          var e = d[k];
+          list.push({ num: pre + k, lemma: e[0] || '', xlit: e[1] || '', pron: e[2] || '', desc: e[3] || '', n: parseInt(k, 10) });
+        });
+      });
+      list.sort(function (a, b) { return (a.num.charAt(0) === b.num.charAt(0) ? a.n - b.n : (a.num.charAt(0) === 'H' ? -1 : 1)); });
+      STR.all = list;
+      return list;
+    }, function (e) { STR.allP = null; throw e; });
+    return STR.allP;
+  }
+  function strongDetailHtml(num) {
+    var k = strongNum(num);
+    var e = strongEntry(k);
+    if (!e) return '<div class="empty">‘' + esc(k) + '’ 항목을 찾지 못했습니다. 번호는 H1~H8674(히브리어), G1~G5624(헬라어) 범위입니다.</div>';
+    var wid = STRONG_WORD[k], w = wid ? byId.word[wid] : null;
+    var lang = k.charAt(0) === 'H' ? '히브리어' : '헬라어';
+    return '<div class="strhead">' +
+      '<div class="strnum">' + esc(k) + ' · ' + lang + '</div>' +
+      '<div class="strlemma serif">' + esc(e.lemma) + '</div>' +
+      '<div class="strxl">' + esc(e.xlit) + (e.pron ? ' · [ ' + esc(e.pron) + ' ]' : '') + '</div>' +
+      '</div>' +
+      '<div class="sec-h">정의 (Strong\'s 원문 · 영어)</div>' +
+      '<p class="block strdesc">' + esc(e.desc) + '</p>' +
+      '<div class="v12note">정의는 <b>Strong\'s Exhaustive Concordance</b>(1890/1894, 공개 도메인)의 <b>영어 원문</b>입니다. 이 데이터에는 한국어 글로스가 없어 영어 정의를 그대로 보여 줍니다.</div>' +
+      (w ? '<div class="strlink"><div class="slabel">한국어 해설이 있는 우리 원어 사전</div>' +
+        '<button class="rchip" data-go="#/word/' + w.id + '">' + esc(w.word) + ' ' + esc(w.gloss) + ' ›</button></div>'
+        : (wid === undefined ? '' : '')) +
+      '<div class="actrow"><button class="btn" data-go="#/strong">← 스트롱 사전 목록</button>' +
+      (wid ? '' : '') + '</div>';
+  }
+  function openStrongSheet(num) {
+    var body = '<div id="strongSheetBody"><div class="skel"><span class="spin"></span> 스트롱 사전을 불러오는 중…</div></div>';
+    openSheetRaw(sheetShell('스트롱 ' + strongNum(num), '원어 사전 · Strong\'s (공개 도메인)', body));
+    strongLoad(num).then(function () {
+      var box = document.getElementById('strongSheetBody');
+      if (box) box.innerHTML = strongDetailHtml(num);
+    }, function () {
+      var box2 = document.getElementById('strongSheetBody');
+      if (box2) box2.innerHTML = '<div class="empty">사전을 불러오지 못했습니다. 연결을 확인해 주세요.</div>';
+    });
+  }
+  /* 스트롱 사전 목록·검색 */
+  var STRQ = '';
+  function strongListHtml() {
+    var q = String(STRQ || '').trim(), qq = q.toLowerCase().replace(/[^a-z0-9]/g, '');
+    var list = STR.all || [];
+    var hits = list;
+    if (q) {
+      hits = list.filter(function (e) {
+        if ((e.num + e.lemma + e.xlit + ' ' + e.desc).toLowerCase().indexOf(q.toLowerCase().replace(/[^a-z0-9가-힣]/g, '')) >= 0) return true;
+        if (qq && (e.num.toLowerCase() === 'h' + qq || e.num.toLowerCase() === 'g' + qq || e.num.toLowerCase() === qq)) return true;
+        if (e.desc.toLowerCase().indexOf(q.toLowerCase()) >= 0) return true;
+        return false;
+      });
+    }
+    var cap = 80;
+    var shown = hits.slice(0, cap);
+    var html = '<div class="chipinfo">대상 ' + list.length.toLocaleString() + '개' + (q ? ' · 찾음 ' + hits.length.toLocaleString() + '개' : '') + '</div>';
+    if (!shown.length) return html + '<div class="empty">‘' + esc(q) + '’에 해당하는 스트롱 항목이 없습니다. 번호(예: H2617, G26)나 영어 단어로 찾아보세요.</div>';
+    html += '<div class="list">' + shown.map(function (e) {
+      var h = e.desc.length > 90 ? e.desc.slice(0, 90) + '…' : e.desc;
+      return '<button class="item" data-go="#/strong/' + e.num + '">' +
+        '<span class="e strn">' + esc(e.num) + '</span>' +
+        '<span class="b"><span class="t"><span class="serif">' + esc(e.lemma) + '</span> · ' + esc(e.xlit) + '</span>' +
+        '<span class="s">' + esc(h) + '</span></span></button>';
+    }).join('') + '</div>';
+    if (hits.length > shown.length) html += '<div class="chipinfo">상위 ' + cap + '개만 표시 — 검색어를 더 좁혀 주세요.</div>';
+    return html;
+  }
+  function v12StrongList() {
+    if (!STR.all) {
+      strongLoadAll().then(function () { render({ keepScroll: true }); }, function () { });
+      return headBlock({ back: '#/word', kicker: '원어 · 스트롱 사전', title: '스트롱 사전', sub: '히브리어·헬라어 14,298 항목 (Strong\'s 1890/1894, 공개 도메인)' }) +
+        '<div class="skel"><span class="spin"></span> 스트롱 사전을 불러오는 중… (처음 한 번만 · 2.3MB)</div>';
+    }
+    return headBlock({ back: '#/word', kicker: '원어 · 스트롱 사전', title: '스트롱 사전', sub: '히브리어·헬라어 14,298 항목 · 정의는 영어 원문(Strong\'s, 공개 도메인)' }) +
+      '<div class="search"><span class="ic">🔍</span><input id="strq" type="search" inputmode="search" autocomplete="off" placeholder="번호나 영어 단어 검색 (예: H2617, grace, love)" value="' + esc(STRQ) + '"></div>' +
+      '<div id="strlist">' + strongListHtml() + '</div>';
+  }
+  function v12StrongView(num) {
+    var k = strongNum(num);
+    if (!strongEntry(k)) {
+      strongLoad(k).then(function () { render({ keepScroll: true }); }, function () { });
+      return headBlock({ back: '#/strong', kicker: '원어 · 스트롱 사전', title: '스트롱 ' + k }) +
+        '<div class="skel"><span class="spin"></span> 항목을 불러오는 중…</div>';
+    }
+    return headBlock({ back: '#/strong', kicker: '원어 · 스트롱 사전', title: '스트롱 ' + k, sub: k.charAt(0) === 'H' ? '히브리어/아람어' : '헬라어' }) +
+      strongDetailHtml(k);
+  }
+
+  /* ---------- 절 시트의 원어 인터리널 (KJV Strong's 태깅) ---------- */
+  function kjvTokens(t) {
+    var out = [], s = String(t || ''), i = 0, n = s.length, cur = null;
+    while (i < n) {
+      if (s.charAt(i) === '{') {
+        var j = s.indexOf('}', i);
+        if (j < 0) break;
+        var num = s.slice(i + 1, j);
+        if (cur && /^[HG]\d+$/.test(num)) cur.n.push(num);
+        i = j + 1; continue;
+      }
+      var k = s.indexOf('{', i); if (k < 0) k = n;
+      var seg = s.slice(i, k), parts = seg.split(/(\s+)/);
+      for (var p = 0; p < parts.length; p++) {
+        if (!parts[p]) continue;
+        if (/^\s+$/.test(parts[p])) { out.push({ sp: 1 }); cur = null; }
+        else { cur = { w: parts[p], n: [] }; out.push(cur); }
+      }
+      i = k;
+    }
+    return out;
+  }
+  function interlinearHtml(toks) {
+    return toks.map(function (tk) {
+      if (tk.sp) return ' ';
+      if (!tk.n.length) return '<span class="ilw">' + esc(tk.w) + '</span>';
+      return '<span class="ilw has">' + esc(tk.w) + '<sup class="ilbs">' + tk.n.map(function (x) {
+        return '<button class="ilb" data-act="v12strong" data-n="' + x + '">' + x + '</button>';
+      }).join('') + '</sup></span>';
+    }).join('');
+  }
+  function v12Interlinear(b, ch, v) {
+    var host = document.getElementById('v12il');
+    if (!host) return;
+    function draw() {
+      var h2 = document.getElementById('v12il');
+      if (!h2) return;
+      var raw = kjvRaw(b.id, ch, v);
+      if (!raw) { h2.innerHTML = ''; return; }
+      h2.innerHTML = '<div class="slabel">원어 인터리널 · KJV Strong\'s</div>' +
+        '<div class="ilv">' + interlinearHtml(kjvTokens(raw)) + '</div>' +
+        '<div class="v12note">영어 단어 옆 번호(H=히브리어 · G=헬라어)를 누르면 <b>스트롱 사전</b> 정의가 열립니다. 정의는 Strong\'s(1890/1894, 공개 도메인) 영어 원문이며, 한국어 해설이 있는 단어는 우리 원어 사전으로 이어집니다.</div>';
+    }
+    if (KJV.done[b.id]) { draw(); return; }
+    host.innerHTML = '<div class="slabel">원어 인터리널 · KJV Strong\'s</div><div class="skel"><span class="spin"></span> KJV 원어 태깅을 불러오는 중…</div>';
+    loadKjv(b).then(draw, function () {
+      var h2 = document.getElementById('v12il');
+      if (h2) h2.innerHTML = '<div class="v12note">KJV 원어 태깅을 불러오지 못했습니다.</div>';
+    });
+  }
+  function v12WordStrongLink(w) {
+    var num = WORD_STRONG[w.id];
+    if (!num) return '';
+    return '<div class="strlink"><div class="slabel">스트롱 사전 연결</div>' +
+      '<button class="rchip" data-go="#/strong/' + num + '">Strong\'s ' + num + ' 정의 보기 ›</button></div>';
+  }
+
+  /* ---------- 성경 사전 (이스턴 1897 · 스미스 1863, 공개 도메인) ---------- */
+  var DICT = { idx: null, idxP: null, letter: {}, letterP: {} };
+  var DICTQ = '';
+  function loadDictIdx() {
+    if (DICT.idx) return Promise.resolve(DICT.idx);
+    if (DICT.idxP) return DICT.idxP;
+    DICT.idxP = fetch('./data/dict/idx.json', { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) { DICT.idx = d; return d; }, function (e) { DICT.idxP = null; throw e; });
+    return DICT.idxP;
+  }
+  function dictLetterFile(L) { return L === '#' ? 'z_other' : L.toLowerCase(); }
+  function loadDictLetter(L) {
+    if (DICT.letter[L]) return Promise.resolve(DICT.letter[L]);
+    if (DICT.letterP[L]) return DICT.letterP[L];
+    DICT.letterP[L] = fetch('./data/dict/' + dictLetterFile(L) + '.json', { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) { DICT.letter[L] = d; return d; }, function (e) { DICT.letterP[L] = null; throw e; });
+    return DICT.letterP[L];
+  }
+  function dictListHtml() {
+    var idx = DICT.idx || [], q = String(DICTQ || '').trim().toLowerCase();
+    var L = V.dictL || 'A';
+    var hits;
+    if (q) hits = idx.filter(function (e) { return String(e[0]).toLowerCase().indexOf(q) >= 0; }).slice(0, 80);
+    else hits = idx.filter(function (e) { return e[1] === L; });
+    var head = q ? '‘' + esc(DICTQ) + '’ 검색 결과 ' + hits.length + '개' : L + ' — ' + hits.length + '항목';
+    if (!hits.length) return '<div class="chipinfo">' + head + '</div><div class="empty">' + (q ? '영어 표제어로 찾아보세요 (예: Aaron, Grace, Jerusalem).' : '항목이 없습니다.') + '</div>';
+    return '<div class="chipinfo">' + head + '</div><div class="list">' + hits.map(function (e) {
+      var src = e[2] === 3 ? '이스턴 · 스미스' : (e[2] === 1 ? '이스턴' : '스미스');
+      return '<button class="item" data-go="#/dict/' + encodeURIComponent(e[0]) + '">' +
+        '<span class="e dce">' + esc(e[1]) + '</span>' +
+        '<span class="b"><span class="t">' + esc(e[0]) + '</span><span class="s">' + esc(e[3] || '') + '</span>' +
+        '<span class="m">' + src + '</span></span></button>';
+    }).join('') + '</div>';
+  }
+  function v12DictList() {
+    if (!DICT.idx) {
+      loadDictIdx().then(function () { render({ keepScroll: true }); }, function () { });
+      return headBlock({ back: '#/bg', kicker: '배경 · 성경 사전', title: '성경 사전', sub: '이스턴(1897) · 스미스(1863) · 공개 도메인 · 5,835 표제어' }) +
+        '<div class="skel"><span class="spin"></span> 사전 색인을 불러오는 중…</div>';
+    }
+    var L = V.dictL || 'A';
+    var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    var counts = {};
+    DICT.idx.forEach(function (e) { counts[e[1]] = (counts[e[1]] || 0) + 1; });
+    return headBlock({ back: '#/bg', kicker: '배경 · 성경 사전', title: '성경 사전', sub: '이스턴(1897) · 스미스(1863) · 공개 도메인 · 5,835 표제어' }) +
+      '<div class="v12note">19세기 개신교 성경사전 두 권(이스턴 1897, 스미스 1863)을 합쳐 표제어를 찾습니다. 정의는 <b>영어 원문</b>입니다.</div>' +
+      '<div class="search"><span class="ic">🔍</span><input id="dictq" type="search" inputmode="search" autocomplete="off" placeholder="영어 표제어 검색 (예: Aaron, Grace, Jerusalem)" value="' + esc(DICTQ) + '"></div>' +
+      '<div class="chips dictletters">' + letters.map(function (x) {
+        return '<button class="chip' + (!DICTQ && L === x ? ' on' : '') + '" data-act="v12dictL" data-l="' + x + '">' + x + (counts[x] ? '' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div id="dictlist">' + dictListHtml() + '</div>';
+  }
+  function v12DictView(name) {
+    var key = String(name || ''), idx = DICT.idx || [];
+    var hit = null;
+    for (var i = 0; i < idx.length; i++) { if (String(idx[i][0]).toLowerCase() === key.toLowerCase()) { hit = idx[i]; break; } }
+    var L = hit ? hit[1] : (key.charAt(0).toUpperCase().match(/[A-Z]/) ? key.charAt(0).toUpperCase() : '#');
+    if (!DICT.idx) { loadDictIdx().then(function () { render({ keepScroll: true }); }, function () { }); }
+    if (!DICT.letter[L]) {
+      loadDictLetter(L).then(function () { render({ keepScroll: true }); }, function () { });
+      if (!DICT.letterP[L]) { }
+      if (!DICT.idx || !DICT.letter[L]) return headBlock({ back: '#/dict', kicker: '배경 · 성경 사전', title: key }) + '<div class="skel"><span class="spin"></span> 항목을 불러오는 중…</div>';
+    }
+    var map = DICT.letter[L] || {};
+    var nm = hit ? hit[0] : null;
+    if (!nm) { for (var k in map) { if (k.toLowerCase() === key.toLowerCase()) { nm = k; break; } } }
+    if (!nm || !map[nm]) return headBlock({ back: '#/dict', kicker: '배경 · 성경 사전', title: key }) + '<div class="empty">‘' + esc(key) + '’ 표제어를 찾지 못했습니다.</div>';
+    var e = map[nm][0] || '', sm = map[nm][1] || '';
+    var html = headBlock({ back: '#/dict', kicker: '배경 · 성경 사전 · ' + L, title: '📚 ' + nm, sub: (e ? '이스턴(D. B. Jackson 편, 1897)' : '') + (e && sm ? ' · ' : '') + (sm ? '스미스(1863)' : '') + ' · 영어 원문' });
+    html += '<p class="v12note">아래 정의는 공개 도메인 영어 사전(CCEL 전자문)을 그대로 옮긴 것입니다. 19세기 성경사전의 관점이 담겨 있으므로, 해석이 갈리는 곳은 본문과 정통 주석으로 확인하세요.</p>';
+    if (e) html += '<div class="dictsec"><div class="sec-h">이스턴 성경사전 (1897)</div><p class="block dictbody">' + esc(e) + '</p></div>';
+    if (sm) html += '<div class="dictsec"><div class="sec-h">스미스 성경사전 (1863)</div><p class="block dictbody">' + esc(sm) + '</p></div>';
+    html += '<div class="actrow"><button class="btn" data-go="#/dict">← 사전 목록</button></div>';
+    return html;
+  }
+
+  /* ---------- 배경 자료 확장 — 연대기 · 절기표 · 족보 · 중간기 ---------- */
+  function v12Ensure(g) {
+    if (LAZY_AT[g]) return Promise.resolve();
+    needGroup(g).then(function () { render({ keepScroll: true }); }, function () { });
+    return null;
+  }
+  function v12BgLinksHtml() {
+    var cards = [
+      ['chrono', '⏳', '연대기 타임라인', '창조부터 사도 시대까지 58개 사건'],
+      ['feast', '🕎', '절기표', '레위기 절기와 신약의 성취'],
+      ['genealogy', '🌳', '예수님 족보', '마태·누가의 두 족보'],
+      ['intertest', '📜', '중간기 400년', '말라기에서 세례 요한까지']
+    ];
+    return '<h2 class="sec">배경 자료 심화</h2><div class="bgxgrid">' + cards.map(function (c) {
+      return '<button class="bgx" data-go="#/' + c[0] + '"><span class="e">' + c[1] + '</span><b>' + c[2] + '</b><span class="s">' + c[3] + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function v12BgNav(cur) {
+    var tabs = [['chrono', '⏳ 연대기'], ['feast', '🕎 절기표'], ['genealogy', '🌳 족보'], ['intertest', '📜 중간기 400년']];
+    return '<div class="chips bgnav">' + tabs.map(function (t) {
+      return '<button class="chip' + (cur === t[0] ? ' on' : '') + '" data-go="#/' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function v12BgView(kind) {
+    var D = BC.v12bg;
+    if (!D) {
+      v12Ensure('v12bg');
+      return '<div class="skel" style="padding:40px 16px;text-align:center"><span class="spin"></span> 배경 자료를 불러오는 중…</div>';
+    }
+    if (kind === 'chrono') {
+      var eras = [], seen = {};
+      D.chrono.forEach(function (x) { if (!seen[x.era]) { seen[x.era] = []; eras.push(x.era); } seen[x.era].push(x); });
+      var html = headBlock({ back: '#/bg', kicker: '배경 · 연대기', title: '⏳ 성경 연대기 타임라인', sub: '창조부터 사도 시대까지 ' + D.chrono.length + '개 사건 · 각 항목에 본문 근거' }) + v12BgNav('chrono');
+      html += '<div class="v12note">연대는 성경 안의 수치(왕상 6:1 등)와 전통 연대·학계 추정을 함께 적었습니다. “경”으로 표시된 해는 추정입니다.</div>';
+      eras.forEach(function (er) {
+        html += '<h2 class="sec">' + esc(er) + '</h2><div class="chrons">';
+        seen[er].forEach(function (x) {
+          html += '<div class="chron"><div class="chronh"><span class="chronw">' + esc(x.when) + '</span><b>' + esc(x.title) + '</b></div>' +
+            '<p>' + esc(x.text) + '</p><div class="refbox">' + (x.refs || []).map(function (r) { return '<span>' + esc(r) + '</span>'; }).join('') + '</div></div>';
+        });
+        html += '</div>';
+      });
+      html += '<div class="src"><b>출처</b> ' + esc((D.sources || []).join(' | ')) + '</div>';
+      return html;
+    }
+    if (kind === 'feast') {
+      var h2 = headBlock({ back: '#/bg', kicker: '배경 · 절기', title: '🕎 절기표', sub: '레위기 23장의 절기와 신약의 성취 · 본문 근거' }) + v12BgNav('feast');
+      h2 += '<div class="v12note">이스라엘의 절기는 하나님의 구원 사건을 기념하며, 신약은 그 절기들이 그리스도에게서 성취됨을 보여 줍니다(골 2:16-17).</div>';
+      D.feast.forEach(function (f) {
+        h2 += '<div class="card feastc"><div class="fhd"><b>' + esc(f.name) + '</b><span class="serif fheb">' + esc(f.heb) + '</span></div>' +
+          '<div class="frow"><span>시기</span><em>' + esc(f.when) + '</em></div>' +
+          '<div class="frow"><span>성경 근거</span><em>' + esc(f.ref) + '</em></div>' +
+          '<div class="frow"><span>의미</span><em>' + esc(f.mean) + '</em></div>' +
+          '<div class="frow nt"><span>신약에서</span><em>' + esc(f.nt) + '</em></div></div>';
+      });
+      h2 += '<div class="src"><b>출처</b> ' + esc((D.sources || [])[1]) + '</div>';
+      return h2;
+    }
+    if (kind === 'genealogy') {
+      var h3 = headBlock({ back: '#/bg', kicker: '배경 · 족보', title: '🌳 예수님의 두 족보', sub: '마태복음 1:1-17 · 누가복음 3:23-38 (개역한글판)' }) + v12BgNav('genealogy');
+      h3 += '<div class="v12note">마태는 아브라함에서 예수까지(위로부터), 누가는 예수에서 아담까지(거꾸로) 기록합니다. 두 족보를 어떻게 조화할지는 학계에서 견해가 나뉩니다 — 전통적으로 마태는 요셉 계보, 누가는 마리아 계보로 읽습니다(해석 주의).</div>';
+      h3 += '<h2 class="sec">마태복음 — 아브라함부터 그리스도까지</h2>';
+      D.genMat.forEach(function (g) {
+        h3 += '<div class="card genc"><div class="gensec">' + esc(g.sec) + '</div><div class="gegrid">' + g.names.map(function (n) {
+          return '<span class="gei"><b>' + esc(n[0]) + '</b><i>' + esc(n[1]) + '</i></span>';
+        }).join('') + '</div></div>';
+      });
+      h3 += '<h2 class="sec">누가복음 — 예수부터 아담, 하나님까지 <span class="cnt">' + D.genLuk.length + '이름</span></h2>';
+      h3 += '<div class="card genc"><div class="gegrid luk">' + D.genLuk.map(function (n, i) {
+        return '<span class="gei"><span class="genum">' + (i + 1) + '</span><b>' + esc(n[0]) + '</b><i>' + esc(n[1]) + '</i></span>';
+      }).join('') + '</div><div class="v12note">개역한글 본문 그대로. 36-37절에 “가이난”이 두 번(셈의 아들, 아박삿의 아들) 나오는데 이는 70인역 계열 계보의 특징으로 창세기 10-11장 족보와의 차이가 주석에서 논의됩니다.</div></div>';
+      h3 += '<div class="src"><b>출처</b> ' + esc((D.sources || [])[2]) + '</div>';
+      return h3;
+    }
+    if (kind === 'intertest') {
+      var h4 = headBlock({ back: '#/bg', kicker: '배경 · 중간기', title: '📜 신구약 중간기 400년', sub: '말라기(주전 430경)에서 세례 요한까지 · 역사 배경' }) + v12BgNav('intertest');
+      h4 += '<div class="v12note">정경 사이의 이 시기는 “침묵기”라 불리지만 하나님은 역사를 이끄시며 메시아 오실 준비를 하셨습니다. 아래 내용은 역사 배경 요약이며, 성경 외 문헌(마카비서·요세푸스)은 정경으로 다루지 않습니다.</div>';
+      D.intertest.forEach(function (x) {
+        h4 += '<div class="card intc"><div class="inth"><span class="intw">' + esc(x.when) + '</span><b>' + esc(x.title) + '</b></div>' +
+          '<p>' + esc(x.text) + '</p><div class="refbox">' + (x.refs || []).map(function (r) { return '<span>' + esc(r) + '</span>'; }).join('') + '</div></div>';
+      });
+      h4 += '<div class="src"><b>출처</b> ' + esc((D.sources || [])[3]) + '</div>';
+      return h4;
+    }
+    return '<div class="empty">알 수 없는 배경 자료입니다.</div>';
+  }
+
+  /* ---------- 통독 플랜 확장 ---------- */
+  var V12_ORDER_CHRONO = ['gen', 'job', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ch', 'psa', 'pro', 'ecc', 'sng',
+    '1ki', '2ki', 'oba', 'jol', 'amo', 'jon', 'hos', 'isa', 'mic', 'nah', 'zep', 'jer', 'lam', 'hab', 'dan', 'ezk', 'hag', 'zec',
+    'est', 'ezr', 'neh', 'mal', 'mat', 'mrk', 'luk', 'jhn', 'act', 'jas', 'gal', '1th', '2th', '1co', '2co', 'rom', 'eph', 'php',
+    'col', 'phm', '1ti', 'tit', '2ti', '1pe', '2pe', 'heb', 'jud', '1jn', '2jn', '3jn', 'rev'];
+  COURSES.push(
+    { id: 'mcheyne', name: '맥체인 1년 (M\'Cheyne, 1842)', short: '맥체인 1년', days: 365, fixed: true, note: '하루 4본문(가정 2·개인 2) · 1842년 공개 도메인 표 · 전 성경 1,189장' },
+    { id: 'chrono', name: '역사순 1년 (연대 배열)', short: '역사순 1년', days: 365, order: V12_ORDER_CHRONO, note: '사건 순서로 · 시편은 한 구간에 모았습니다' },
+    { id: 'torah40', name: '모세오경 40일', short: '모세오경 40일', days: 40, books: ['gen', 'exo', 'lev', 'num', 'deu'], note: '창세기부터 신명기까지 187장' },
+    { id: 'hist60', name: '구약 역사서 60일', short: '역사서 60일', days: 60, books: ['jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est'], note: '여호수아부터 에스더까지' },
+    { id: 'major40', name: '대선지서 40일', short: '대선지서 40일', days: 40, books: ['isa', 'jer', 'lam', 'ezk', 'dan'], note: '이사야·예레미야·애가·에스겔·다니엘' },
+    { id: 'minor20', name: '소선지서 20일', short: '소선지서 20일', days: 20, books: ['hos', 'jol', 'amo', 'oba', 'jon', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'], note: '열두 선지서' },
+    { id: 'paul30', name: '바울 서신 30일', short: '바울 서신 30일', days: 30, books: ['rom', '1co', '2co', 'gal', 'eph', 'php', 'col', '1th', '2th', '1ti', '2ti', 'tit', 'phm'], note: '로마서부터 빌레몬서까지 13권' },
+    { id: 'cath10', name: '일반 서신 10일', short: '일반 서신 10일', days: 10, books: ['heb', 'jas', '1pe', '2pe', '1jn', '2jn', '3jn', 'jud'], note: '히브리서부터 유다서까지' },
+    { id: 'john21', name: '요한복음 21일', short: '요한복음 21일', days: 21, books: ['jhn'], note: '하루 한 장' },
+    { id: 'prov31', name: '잠언 31일', short: '잠언 31일', days: 31, books: ['pro'], note: '하루 한 장' }
+  );
+  function v12CustomRowHtml(cur) {
+    var c = V.custom;
+    return '<button class="prow' + (cur === 'custom' ? ' on' : '') + '" data-act="v12custom">' +
+      '<span class="pmain"><b>' + (c ? '➕ 맞춤 코스 · ' + esc(c.name) : '➕ 맞춤 코스 만들기') + (cur === 'custom' ? ' ✓' : '') + '</b>' +
+      '<span>' + (c ? esc(c.books.length + '권 · ') + (c.days + '일') : '권·기간을 내가 골라 나만의 코스를 만듭니다') + '</span></span>' +
+      '<span class="pmeta2">' + (c ? '' : '<br>내가 정하기') + '</span></button>';
+  }
+  function openCustomCourseSheet() {
+    var c = V.custom || { name: '', days: 30, books: [] };
+    var sel = {};
+    (c.books || []).forEach(function (b) { sel[b] = 1; });
+    var dayOpts = [7, 14, 30, 60, 90, 180, 365];
+    function bookChips(t) {
+      return BOOKS.filter(function (b) { return b.t === t; }).map(function (b) {
+        return '<button class="ccb' + (sel[b.id] ? ' on' : '') + '" data-act="v12ccbook" data-bid="' + b.id + '">' + esc(b.abbr) + '</button>';
+      }).join('');
+    }
+    var body = '<div class="ccsheet">' +
+      '<div class="slabel">코스 이름</div>' +
+      '<input id="ccName" class="ccin" type="text" maxlength="24" placeholder="예: 아침에 읽는 잠언" value="' + esc(c.name || '') + '">' +
+      '<div class="slabel">기간</div><div class="seg ccdays">' + dayOpts.map(function (d) {
+        return '<button class="' + (c.days === d ? 'on' : '') + '" data-act="v12ccday" data-d="' + d + '">' + d + '일</button>';
+      }).join('') + '</div>' +
+      '<div class="slabel">권 선택 (구약)</div><div class="ccbooks">' + bookChips('OT') + '</div>' +
+      '<div class="slabel">권 선택 (신약)</div><div class="ccbooks">' + bookChips('NT') + '</div>' +
+      '<div class="v12note">고른 권의 모든 장을 기간에 고르게 나눠 배정합니다(기존 통독 코스와 같은 계산). 진행률은 이미 있는 읽음 기록에서 계산합니다.</div>' +
+      '<div class="sacts"><button class="btn primary" data-act="v12customsave">이 코스로 시작</button>' +
+      (V.custom ? '<button class="btn" data-act="v12customdel">맞춤 코스 지우기</button>' : '') +
+      '<button class="btn" data-act="sheetclose">닫기</button></div></div>';
+    openSheetRaw(sheetShell('맞춤 코스 만들기', '통독 플랜', body));
+  }
+
+  /* ---------- v12.1 동작 처리 ---------- */
+  function v12WordLinksHtml() {
+    return '<div class="v12linkrow"><button class="rbtn" data-go="#/strong">📚 스트롱 사전 · 히브리어·헬라어 14,298 항목</button></div>';
+  }
+  function v12Route(p, q) {
+    if (!p.length) return null;
+    var k = p[0];
+    if (k === 'strong') return { html: p[1] ? v12StrongView(p[1]) : v12StrongList(), tab: 'word', detail: !!p[1] };
+    if (k === 'dict') return { html: p[1] ? v12DictView(p[1]) : v12DictList(), tab: 'bg', detail: !!p[1] };
+    if (k === 'chrono') return { html: v12BgView('chrono'), tab: 'bg', detail: true };
+    if (k === 'feast') return { html: v12BgView('feast'), tab: 'bg', detail: true };
+    if (k === 'genealogy') return { html: v12BgView('genealogy'), tab: 'bg', detail: true };
+    if (k === 'intertest') return { html: v12BgView('intertest'), tab: 'bg', detail: true };
+    if (typeof v12RouteC === 'function') { var rc = v12RouteC(p, q); if (rc) return rc; }
+    return null;
+  }
+  document.addEventListener('click', function (e) {
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var a = act.getAttribute('data-act');
+    if (!a) return;
+    if (a === 'v12strong') { e.preventDefault(); openStrongSheet(act.getAttribute('data-n')); return; }
+    if (a === 'v12dictL') {
+      V.dictL = act.getAttribute('data-l') || 'A'; DICTQ = ''; saveV();
+      render({ keepScroll: true });
+      return;
+    }
+    if (a === 'v12custom') { openCustomCourseSheet(); return; }
+    if (a === 'v12ccday') {
+      var box = act.closest('.ccdays');
+      if (box) Array.prototype.forEach.call(box.querySelectorAll('button'), function (b2) { b2.classList.toggle('on', b2 === act); });
+      return;
+    }
+    if (a === 'v12ccbook') { act.classList.toggle('on'); return; }
+    if (a === 'v12customsave') {
+      var nm = (document.getElementById('ccName') || {}).value || '';
+      nm = String(nm).trim().slice(0, 24) || '나의 맞춤 코스';
+      var dEl = document.querySelector('.ccdays button.on');
+      var days = dEl ? (parseInt(dEl.getAttribute('data-d'), 10) || 30) : 30;
+      var books = [];
+      Array.prototype.forEach.call(document.querySelectorAll('.ccbooks .ccb.on'), function (b3) { books.push(b3.getAttribute('data-bid')); });
+      if (!books.length) { toast('책을 하나 이상 골라 주세요'); return; }
+      var canon = BOOKS.filter(function (b4) { return books.indexOf(b4.id) >= 0; }).map(function (b5) { return b5.id; });
+      V.custom = { name: nm, days: days, books: canon, at: new Date().toISOString() };
+      saveV();
+      setCourse('custom');
+      closeSheet(true);
+      render({ keepScroll: true });
+      toast('맞춤 코스 “' + nm + '” 시작 · ' + days + '일 · ' + canon.length + '권');
+      return;
+    }
+    if (a === 'v12customdel') {
+      V.custom = null; saveV();
+      if (S.plan && S.plan.id === 'custom') clearCourse();
+      closeSheet(true);
+      render({ keepScroll: true });
+      toast('맞춤 코스를 지웠어요');
+      return;
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.id === 'strq') {
+      STRQ = t.value;
+      var b = document.getElementById('strlist'); if (b) b.innerHTML = strongListHtml();
+      return;
+    }
+    if (t && t.id === 'dictq') {
+      DICTQ = t.value;
+      var d = document.getElementById('dictlist'); if (d) d.innerHTML = dictListHtml();
+      return;
     }
   });
 

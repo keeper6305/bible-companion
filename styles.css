@@ -879,3 +879,74 @@ body.quietread #view .vrow .vmore{display:none;}
 .reader.par-horiz .vrow .vmore,.reader.par-grid .vrow .vmore{display:none;}
 .reader.par-horiz .vt,.reader.par-grid .vt{font-size:13px; line-height:1.72;}
 .reader.par-horiz .vn,.reader.par-grid .vn{min-width:14px;}
+
+/* ================= v12.1 스터디 성경 — B단계 (스트롱·인터리널·성경사전·배경확장· 플랜확장) ================= */
+.v12linkrow{display:flex; gap:6px; flex-wrap:wrap; padding:0 0 8px;}
+.v12linkrow .rbtn{font-size:11.5px; padding:7px 11px;}
+/* 스트롱 사전 */
+.strhead{padding:10px 4px 6px;}
+.strnum{font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--accent);}
+.strlemma{font-size:30px; line-height:1.3; margin:4px 0 2px;}
+.strxl{font-size:13px; color:var(--muted);}
+.strdesc{font-family:Georgia,"Times New Roman",serif; line-height:1.7;}
+.strlink{margin-top:12px;}
+.strn{font-size:10px !important; font-weight:800; color:var(--accent);}
+/* 절 시트 인터리널 */
+.ilbox{margin-top:12px; padding-top:4px; border-top:1px dashed var(--line);}
+.ilv{font-family:Georgia,"Times New Roman",serif; font-size:15px; line-height:2.25; color:var(--text); padding:4px 0;}
+.ilw{display:inline-block;}
+.ilw .ilbs{font-size:8.5px; vertical-align:super; margin-left:1px; white-space:nowrap;}
+.ilb{font-size:8.5px; font-weight:700; letter-spacing:.01em; color:var(--accent); background:var(--soft); border-radius:5px; padding:0 3px; margin-left:1px; line-height:1.35; font-family:system-ui,sans-serif;}
+.ilb:active{background:var(--accent); color:var(--accent-ink);}
+/* 배경 자료 심화 */
+.bgxgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;}
+.bgx{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:11px 12px;
+  border-radius:13px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);}
+.bgx .e{font-size:18px; line-height:1.2;}
+.bgx b{font-size:12.5px;}
+.bgx .s{font-size:10px; color:var(--muted); line-height:1.4;}
+.bgnav{padding:2px 0 8px;}
+.chrons{border-left:2px solid var(--line); margin:4px 0 6px 6px; padding-left:12px;}
+.chron{position:relative; padding:8px 0 8px; border-bottom:1px dashed var(--line);}
+.chron:last-child{border-bottom:none;}
+.chron:before{content:""; position:absolute; left:-17px; top:14px; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px var(--bg);}
+.chronh{display:flex; flex-direction:column; gap:1px;}
+.chronw{font-size:10px; font-weight:800; letter-spacing:.03em; color:var(--accent);}
+.chronh b{font-size:13px; letter-spacing:-.02em;}
+.chron p{font-size:12px; color:var(--muted); line-height:1.65; margin:3px 0 4px;}
+.feastc{padding:12px 13px; margin-bottom:10px;}
+.fhd{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px;}
+.fhd b{font-size:14.5px;}
+.fheb{font-size:12px; color:var(--accent);}
+.frow{display:flex; gap:8px; padding:5px 0; border-top:1px dashed var(--line); font-size:12px; line-height:1.6;}
+.frow span{flex:0 0 54px; font-size:10.5px; font-weight:800; color:var(--muted); padding-top:1px;}
+.frow em{font-style:normal; flex:1; min-width:0; color:var(--text);}
+.frow.nt em{color:var(--accent);}
+.genc{padding:11px 12px; margin-bottom:10px;}
+.gensec{font-size:11px; font-weight:800; color:var(--accent); margin-bottom:6px;}
+.gegrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:6px;}
+.gei{display:flex; flex-direction:column; gap:1px; padding:6px 7px; border-radius:9px; background:var(--surface2); border:1px solid var(--line);}
+.gei b{font-size:11.5px; letter-spacing:-.02em; line-height:1.35;}
+.gei i{font-style:normal; font-size:9px; color:var(--faint);}
+.gei .genum{font-size:8.5px; color:var(--faint); font-weight:700;}
+.intc{padding:12px 13px; margin-bottom:10px;}
+.inth{display:flex; flex-direction:column; gap:1px; margin-bottom:4px;}
+.intw{font-size:10px; font-weight:800; color:var(--accent); letter-spacing:.02em;}
+.inth b{font-size:13.5px; letter-spacing:-.02em;}
+.intc p{font-size:12px; color:var(--muted); line-height:1.65;}
+/* 맞춤 코스 시트 */
+.ccsheet .slabel{margin-top:10px;}
+.ccin{width:100%; padding:10px 12px; border-radius:11px; border:1px solid var(--line); background:var(--surface2); color:var(--text); font-size:14px; margin-top:4px;}
+.ccdays{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+.ccdays button{font-size:11.5px; padding:7px 10px; border-radius:9px; border:1px solid var(--line); background:var(--surface2);}
+.ccdays button.on{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700;}
+.ccbooks{display:flex; flex-wrap:wrap; gap:5px; margin-top:4px;}
+.ccb{min-width:34px; font-size:11px; font-weight:700; padding:6px 5px; border-radius:8px; border:1px solid var(--line); background:var(--surface2); color:var(--muted);}
+.ccb.on{background:var(--soft); border-color:var(--accent); color:var(--accent);}
+/* 성경 사전 */
+.dictletters{flex-wrap:wrap; gap:4px;}
+.dictletters .chip{padding:5px 8px; font-size:11px;}
+.dce{font-size:11px !important; font-weight:800; color:var(--accent);}
+.dictsec .dictbody{font-family:Georgia,"Times New Roman",serif; line-height:1.72; white-space:pre-wrap;}
+.dictbody{word-break:break-word;}
+.pcc.wide{grid-column:1 / -1;}
